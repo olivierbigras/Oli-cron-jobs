@@ -12,6 +12,11 @@
 tests
 bin
 
+# Built distribution archives and local tooling
+dist-wporg
+plugin-check
+wordpress
+
 # Coding standards and test runners
 phpcs.xml
 phpcs.xml.dist

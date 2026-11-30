@@ -29,24 +29,32 @@ class Oli_CJ_Cron_Manager {
 	private static $reading_option = false;
 
 	/**
-	 * Whether a paused hook is currently being blocked.
+	 * Upper bound of events kept for one paused hook when other code schedules it again.
+	 *
+	 * @var int
+	 */
+	const MAX_DIVERTED_PER_HOOK = 100;
+
+	/**
+	 * Whether this class is moving events between the cron array and the paused store.
 	 *
 	 * @var bool
 	 */
-	private static $blocking_paused_hook = false;
+	private static $moving_paused_events = false;
 
 	/**
-	 * Register URL handlers and paused-hook guards immediately.
+	 * Register URL handlers and the paused-event scheduling filters immediately.
 	 *
 	 * Must not wait for a later `init` hook: Plugin::init() already runs on
 	 * `init` priority 10, so an `init` priority 1 callback would never fire.
 	 */
 	public static function init() {
 		self::register_event_handlers();
-		self::register_paused_hook_guards();
 
-		if ( ! has_action( 'wp_loaded', array( __CLASS__, 'strip_paused_hook_callbacks' ) ) ) {
-			add_action( 'wp_loaded', array( __CLASS__, 'strip_paused_hook_callbacks' ), PHP_INT_MAX );
+		if ( ! has_filter( 'pre_schedule_event', array( __CLASS__, 'divert_paused_schedule' ) ) ) {
+			add_filter( 'pre_schedule_event', array( __CLASS__, 'divert_paused_schedule' ), 10, 2 );
+			add_filter( 'pre_clear_scheduled_hook', array( __CLASS__, 'forget_cleared_paused_events' ), 10, 3 );
+			add_filter( 'pre_unschedule_hook', array( __CLASS__, 'forget_unscheduled_paused_hook' ), 10, 2 );
 		}
 	}
 
@@ -102,7 +110,7 @@ class Oli_CJ_Cron_Manager {
 	}
 
 	/**
-	 * Register handlers for URL and PHP events.
+	 * Register handlers for URL events.
 	 */
 	public static function register_event_handlers() {
 		$url_events = self::get_plugin_option( 'oli_cj_url_events', array() );
@@ -111,8 +119,6 @@ class Oli_CJ_Cron_Manager {
 				self::register_url_event_handler( $hook );
 			}
 		}
-
-		Oli_CJ_PHP_Events::register_handlers();
 	}
 
 	/**
@@ -131,113 +137,11 @@ class Oli_CJ_Cron_Manager {
 	}
 
 	/**
-	 * Attach execution-time blockers for every paused hook.
-	 */
-	public static function register_paused_hook_guards() {
-		foreach ( self::get_paused_hooks() as $hook ) {
-			self::register_paused_hook_guard( $hook );
-		}
-	}
-
-	/**
-	 * Attach a low-priority callback that strips a paused hook's actions.
-	 *
-	 * @param string $hook Hook name.
-	 */
-	public static function register_paused_hook_guard( $hook ) {
-		if ( ! is_string( $hook ) || '' === $hook ) {
-			return;
-		}
-
-		if ( ! has_action( $hook, array( __CLASS__, 'block_paused_execution' ) ) ) {
-			add_action( $hook, array( __CLASS__, 'block_paused_execution' ), PHP_INT_MIN );
-		}
-	}
-
-	/**
-	 * Remove the execution-time blocker from a resumed hook.
-	 *
-	 * @param string $hook Hook name.
-	 */
-	public static function unregister_paused_hook_guard( $hook ) {
-		if ( ! is_string( $hook ) || '' === $hook ) {
-			return;
-		}
-
-		remove_action( $hook, array( __CLASS__, 'block_paused_execution' ), PHP_INT_MIN );
-	}
-
-	/**
-	 * Remove callbacks from paused hooks after other plugins have registered.
-	 *
-	 * `remove_all_actions()` during `do_action` cannot stop later priorities:
-	 * WP_Hook already copied the callback list. Stripping on `wp_loaded` does.
-	 */
-	public static function strip_paused_hook_callbacks() {
-		if ( is_admin() && ! wp_doing_cron() ) {
-			return;
-		}
-
-		foreach ( self::get_paused_hooks() as $hook ) {
-			if ( ! is_string( $hook ) || '' === $hook ) {
-				continue;
-			}
-
-			remove_all_actions( $hook );
-			add_action( $hook, array( __CLASS__, 'block_paused_execution' ), PHP_INT_MIN );
-		}
-	}
-
-	/**
 	 * Wrapper for executing URL events
 	 */
 	public static function execute_url_event_wrapper() {
 		$hook = current_filter();
 		self::execute_url_event( $hook );
-	}
-
-	/**
-	 * Whether stored PHP events may be executed.
-	 *
-	 * @return bool
-	 */
-	public static function can_execute_php_events() {
-		return Oli_CJ_PHP_Events::can_execute();
-	}
-
-	/**
-	 * Get all stored PHP events.
-	 *
-	 * @return array
-	 */
-	public static function get_php_events() {
-		return Oli_CJ_PHP_Events::get_all();
-	}
-
-	/**
-	 * Whether any PHP events are stored.
-	 *
-	 * @return bool
-	 */
-	public static function has_legacy_php_events() {
-		return Oli_CJ_PHP_Events::has_any();
-	}
-
-	/**
-	 * Whether a hook is a stored PHP event.
-	 *
-	 * @param string $hook Hook name.
-	 * @return bool
-	 */
-	public static function is_php_event( $hook ) {
-		return Oli_CJ_PHP_Events::is_php_event( $hook );
-	}
-
-	/**
-	 * Kept for upgrades. PHP events are no longer auto-paused.
-	 */
-	public static function disable_legacy_php_events() {
-		// No-op: PHP events are supported again and keep their pause state.
 	}
 
 	/**
@@ -308,14 +212,16 @@ class Oli_CJ_Cron_Manager {
 	public static function add_event( $hook, $timestamp, $args = array(), $schedule = false, $created_by_plugin = null ) {
 		$already_scheduled = self::hook_has_scheduled_event( $hook );
 
-		if ( $schedule ) {
+		if ( self::is_hook_paused( $hook ) ) {
+			$result = self::add_paused_event( $hook, $timestamp, $args, $schedule );
+		} elseif ( $schedule ) {
 			$result = wp_schedule_event( $timestamp, $schedule, $hook, $args );
 		} else {
 			$result = wp_schedule_single_event( $timestamp, $hook, $args );
 		}
 
 		if ( false !== $result ) {
-			$is_owned = self::is_php_event( $hook ) || false !== self::get_url( $hook );
+			$is_owned = false !== self::get_url( $hook );
 			if ( true === $created_by_plugin || $is_owned ) {
 				self::mark_managed( $hook );
 			} elseif ( false !== $created_by_plugin ) {
@@ -336,6 +242,10 @@ class Oli_CJ_Cron_Manager {
 	 * @return bool
 	 */
 	public static function hook_has_scheduled_event( $hook ) {
+		if ( self::has_paused_events( $hook ) ) {
+			return true;
+		}
+
 		$crons = _get_cron_array();
 		if ( empty( $crons ) ) {
 			return false;
@@ -384,7 +294,10 @@ class Oli_CJ_Cron_Manager {
 	}
 
 	/**
-	 * Whether this plugin created the hook (PHP, URL, oli_cj_*, or a new hook).
+	 * Whether this plugin created the hook (URL, oli_cj_*, or a new hook).
+	 *
+	 * Passes any leftover oli_cj_php_events map for uninstall/upgrade safety;
+	 * after maybe_upgrade() removes that option the map is empty.
 	 *
 	 * @param string $hook Hook name.
 	 * @return bool
@@ -411,7 +324,7 @@ class Oli_CJ_Cron_Manager {
 	}
 
 	/**
-	 * Classify a hook for filters: url, php, core, plugin, or custom.
+	 * Classify a hook for filters: url, core, plugin, or custom.
 	 *
 	 * @param string $hook Hook name.
 	 * @return string
@@ -419,10 +332,6 @@ class Oli_CJ_Cron_Manager {
 	public static function get_event_kind( $hook ) {
 		if ( false !== self::get_url( $hook ) ) {
 			return 'url';
-		}
-
-		if ( false !== self::get_php_code( $hook ) ) {
-			return 'php';
 		}
 
 		$callbacks  = self::get_hook_callbacks( $hook );
@@ -482,7 +391,12 @@ class Oli_CJ_Cron_Manager {
 		$crons = _get_cron_array();
 
 		if ( ! isset( $crons[ $timestamp ][ $hook ][ $sig ] ) ) {
-			return false;
+			if ( ! self::remove_paused_events( $hook, $timestamp, $sig ) ) {
+				return false;
+			}
+
+			self::maybe_cleanup_hook( $hook );
+			return true;
 		}
 
 		$args = $crons[ $timestamp ][ $hook ][ $sig ]['args'];
@@ -499,11 +413,11 @@ class Oli_CJ_Cron_Manager {
 	 * @return int Number of events deleted.
 	 */
 	public static function delete_all_hook_events( $hook ) {
-		$count = 0;
+		$count = self::remove_paused_events( $hook );
 		$crons = _get_cron_array();
 
 		if ( empty( $crons ) ) {
-			return 0;
+			$crons = array();
 		}
 
 		foreach ( $crons as $timestamp => $cron ) {
@@ -531,18 +445,6 @@ class Oli_CJ_Cron_Manager {
 		if ( self::is_hook_paused( $hook ) ) {
 			Oli_CJ_Logger::log_event( $hook, $args, 'blocked', 0, 'Hook is paused' );
 			return false;
-		}
-
-		if ( self::is_php_event( $hook ) ) {
-			if ( Oli_CJ_PHP_Events::constants_block_execution() || ! Oli_CJ_PHP_Events::can_execute() || Oli_CJ_PHP_Events::is_file_editing_disallowed() ) {
-				Oli_CJ_Logger::log_event( $hook, $args, 'blocked', 0, 'PHP events are disabled' );
-				return false;
-			}
-
-			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- Runs the selected cron hook.
-			do_action_ref_array( $hook, $args );
-
-			return Oli_CJ_PHP_Events::last_execute_succeeded();
 		}
 
 		$start_time = microtime( true );
@@ -664,16 +566,40 @@ class Oli_CJ_Cron_Manager {
 	 * @return array
 	 */
 	private static function determine_file_source( $file ) {
-		if ( strpos( $file, ABSPATH . WPINC ) === 0 || strpos( $file, ABSPATH . 'wp-admin' ) === 0 ) {
+		$file = wp_normalize_path( $file );
+
+		$core_dirs = array(
+			trailingslashit( wp_normalize_path( ABSPATH . WPINC ) ),
+			trailingslashit( wp_normalize_path( ABSPATH . 'wp-admin' ) ),
+		);
+		foreach ( $core_dirs as $core_dir ) {
+			if ( self::path_is_inside( $file, $core_dir ) ) {
+				return array(
+					'type'  => 'core',
+					'label' => __( 'WordPress Core', 'oli-cron-jobs' ),
+				);
+			}
+		}
+
+		// plugin_basename() strips the mu-plugins directory too, so check it first.
+		$mu_plugin_dir = trailingslashit( wp_normalize_path( WPMU_PLUGIN_DIR ) );
+		if ( self::path_is_inside( $file, $mu_plugin_dir ) ) {
+			$mu_plugin_file = explode( '/', substr( $file, strlen( $mu_plugin_dir ) ) )[0];
 			return array(
-				'type'  => 'core',
-				'label' => __( 'WordPress Core', 'oli-cron-jobs' ),
+				'type'  => 'mu-plugin',
+				'label' => sprintf(
+					/* translators: %s: mu-plugin file name */
+					__( 'MU-Plugin: %s', 'oli-cron-jobs' ),
+					$mu_plugin_file
+				),
 			);
 		}
 
-		if ( strpos( $file, WP_PLUGIN_DIR ) === 0 ) {
-			$relative_path = str_replace( WP_PLUGIN_DIR . '/', '', $file );
-			$plugin_slug   = explode( '/', $relative_path )[0];
+		// plugin_basename() returns the path relative to the plugins directory
+		// (resolving symlinked plugins) and leaves other paths unchanged.
+		$relative_path = plugin_basename( $file );
+		if ( '' !== $relative_path && trim( $file, '/' ) !== $relative_path ) {
+			$plugin_slug = explode( '/', $relative_path )[0];
 
 			if ( ! function_exists( 'get_plugins' ) ) {
 				require_once ABSPATH . 'wp-admin/includes/plugin.php';
@@ -702,12 +628,21 @@ class Oli_CJ_Cron_Manager {
 			);
 		}
 
-		if ( strpos( $file, get_theme_root() ) === 0 ) {
-			$relative_path = str_replace( get_theme_root() . '/', '', $file );
-			$theme_slug    = explode( '/', $relative_path )[0];
+		$theme_roots = array(
+			get_theme_root( get_stylesheet() ),
+			get_theme_root( get_template() ),
+			get_theme_root(),
+		);
 
-			$theme = wp_get_theme( $theme_slug );
-			$label = $theme->exists() ? $theme->get( 'Name' ) : $theme_slug;
+		foreach ( array_unique( $theme_roots ) as $theme_root ) {
+			$theme_root = trailingslashit( wp_normalize_path( $theme_root ) );
+			if ( ! self::path_is_inside( $file, $theme_root ) ) {
+				continue;
+			}
+
+			$theme_slug = explode( '/', substr( $file, strlen( $theme_root ) ) )[0];
+			$theme      = wp_get_theme( $theme_slug );
+			$label      = $theme->exists() ? $theme->get( 'Name' ) : $theme_slug;
 
 			return array(
 				'type'  => 'theme',
@@ -719,23 +654,24 @@ class Oli_CJ_Cron_Manager {
 			);
 		}
 
-		if ( defined( 'WPMU_PLUGIN_DIR' ) && strpos( $file, WPMU_PLUGIN_DIR ) === 0 ) {
-			$relative_path  = str_replace( WPMU_PLUGIN_DIR . '/', '', $file );
-			$mu_plugin_file = explode( '/', $relative_path )[0];
-			return array(
-				'type'  => 'mu-plugin',
-				'label' => sprintf(
-					/* translators: %s: mu-plugin file name */
-					__( 'MU-Plugin: %s', 'oli-cron-jobs' ),
-					$mu_plugin_file
-				),
-			);
-		}
-
 		return array(
 			'type'  => 'unknown',
 			'label' => __( 'Unknown', 'oli-cron-jobs' ),
 		);
+	}
+
+	/**
+	 * Whether a normalized file path is inside a normalized directory.
+	 *
+	 * The directory must end with a slash so a sibling like `wp-includes-foo`
+	 * cannot match `wp-includes`.
+	 *
+	 * @param string $file Normalized file path.
+	 * @param string $dir  Normalized directory path with a trailing slash.
+	 * @return bool
+	 */
+	private static function path_is_inside( $file, $dir ) {
+		return '/' !== $dir && 0 === strpos( $file, $dir );
 	}
 
 	/**
@@ -785,90 +721,393 @@ class Oli_CJ_Cron_Manager {
 	}
 
 	/**
-	 * Pause a hook
+	 * Pause a hook.
+	 *
+	 * Its scheduled events are taken out of the cron array and kept in the
+	 * oli_cj_paused_events option until the hook is resumed. Action callbacks
+	 * attached to the hook are never touched.
 	 *
 	 * @param string $hook Hook name.
 	 * @return bool
 	 */
 	public static function pause_hook( $hook ) {
+		if ( ! is_string( $hook ) || '' === $hook ) {
+			return false;
+		}
+
 		$paused_hooks = self::get_paused_hooks();
 		if ( ! in_array( $hook, $paused_hooks, true ) ) {
 			$paused_hooks[] = $hook;
-			$updated        = self::update_plugin_option( 'oli_cj_paused_hooks', $paused_hooks );
-			self::register_paused_hook_guard( $hook );
-			return $updated;
+			self::update_plugin_option( 'oli_cj_paused_hooks', $paused_hooks );
 		}
 
-		self::register_paused_hook_guard( $hook );
-		return true;
+		return self::move_scheduled_events_to_paused( $hook );
 	}
 
 	/**
-	 * Resume a hook
+	 * Resume a hook and put its paused events back in the cron array.
+	 *
+	 * When an event cannot be scheduled again (for example its custom schedule
+	 * was deleted), the hook stays paused with that event kept.
 	 *
 	 * @param string $hook Hook name.
 	 * @return bool
 	 */
 	public static function resume_hook( $hook ) {
+		if ( ! is_string( $hook ) || '' === $hook ) {
+			return false;
+		}
+
+		$failed = self::reschedule_paused_events( $hook );
+		if ( ! empty( $failed ) ) {
+			return false;
+		}
+
 		$paused_hooks = self::get_paused_hooks();
 		$key          = array_search( $hook, $paused_hooks, true );
 		if ( false !== $key ) {
 			unset( $paused_hooks[ $key ] );
-			$updated = self::update_plugin_option( 'oli_cj_paused_hooks', array_values( $paused_hooks ) );
-			self::unregister_paused_hook_guard( $hook );
-			return $updated;
+			self::update_plugin_option( 'oli_cj_paused_hooks', array_values( $paused_hooks ) );
 		}
 
-		self::unregister_paused_hook_guard( $hook );
 		return true;
 	}
 
 	/**
-	 * Strip remaining callbacks when a paused hook fires.
+	 * Move every scheduled event of each paused hook into the paused store.
 	 *
-	 * Registered on each paused hook at PHP_INT_MIN. Never hooked to `all`.
+	 * Used on activation and on upgrade from versions that kept paused events
+	 * in the cron array.
 	 */
-	public static function block_paused_execution() {
-		if ( self::$blocking_paused_hook || self::$reading_option ) {
-			return;
+	public static function sync_paused_events() {
+		foreach ( self::get_paused_hooks() as $hook ) {
+			if ( is_string( $hook ) && '' !== $hook ) {
+				self::move_scheduled_events_to_paused( $hook );
+			}
 		}
-
-		$hook = current_filter();
-		if ( ! self::is_hook_paused( $hook ) ) {
-			return;
-		}
-
-		self::$blocking_paused_hook = true;
-		remove_all_actions( $hook );
-		Oli_CJ_Logger::log_event( $hook, array(), 'blocked', 0, 'Hook is paused' );
-		self::$blocking_paused_hook = false;
 	}
 
 	/**
-	 * Get stored PHP code for a hook.
+	 * Put every paused event back in the cron array, keeping the list of paused hooks.
+	 *
+	 * Runs on deactivation so no event is lost while the plugin is inactive;
+	 * sync_paused_events() pauses them again on activation.
+	 */
+	public static function restore_all_paused_events() {
+		foreach ( array_keys( self::get_paused_event_map() ) as $hook ) {
+			self::reschedule_paused_events( $hook );
+		}
+	}
+
+	/**
+	 * Paused events stored for each hook.
+	 *
+	 * @return array<string, array[]>
+	 */
+	public static function get_paused_event_map() {
+		return oli_cj_normalize_paused_events( self::get_plugin_option( 'oli_cj_paused_events', array() ) );
+	}
+
+	/**
+	 * Paused events in the same shape as get_all_events(), flagged with 'paused'.
+	 *
+	 * @return array
+	 */
+	public static function get_paused_events() {
+		$events = array();
+
+		foreach ( self::get_paused_event_map() as $hook => $entries ) {
+			foreach ( $entries as $entry ) {
+				$events[] = array(
+					'hook'      => $hook,
+					'timestamp' => $entry['timestamp'],
+					'sig'       => oli_cj_paused_entry_sig( $entry ),
+					'args'      => $entry['args'],
+					'schedule'  => $entry['schedule'],
+					'interval'  => $entry['interval'],
+					'paused'    => true,
+				);
+			}
+		}
+
+		return $events;
+	}
+
+	/**
+	 * Scheduled and paused events, for the admin list, exports, and WP-CLI.
+	 *
+	 * @return array
+	 */
+	public static function get_listed_events() {
+		return array_merge( self::get_all_events(), self::get_paused_events() );
+	}
+
+	/**
+	 * Whether any paused event is stored for a hook.
 	 *
 	 * @param string $hook Hook name.
-	 * @return string|false
+	 * @return bool
 	 */
-	public static function get_php_code( $hook ) {
-		return Oli_CJ_PHP_Events::get_code( $hook );
+	public static function has_paused_events( $hook ) {
+		$map = self::get_paused_event_map();
+		return ! empty( $map[ $hook ] );
 	}
 
 	/**
-	 * Add a PHP cron event.
+	 * Keep a new event for a paused hook in the paused store instead of the cron array.
 	 *
-	 * @param string $hook      Hook name.
-	 * @param int    $timestamp Timestamp.
-	 * @param string $code      PHP code.
-	 * @param array  $args      Arguments.
-	 * @param string $schedule  Schedule name.
+	 * @param string       $hook      Hook name.
+	 * @param int          $timestamp Event timestamp.
+	 * @param array        $args      Event arguments.
+	 * @param string|false $schedule  Schedule name, false for a single event.
 	 * @return bool
 	 */
-	public static function add_php_event( $hook, $timestamp, $code, $args = array(), $schedule = false ) {
-		Oli_CJ_PHP_Events::save_code( $hook, $code );
-		Oli_CJ_PHP_Events::register_handler( $hook );
+	private static function add_paused_event( $hook, $timestamp, $args, $schedule ) {
+		$interval = 0;
+		if ( $schedule ) {
+			$schedules = wp_get_schedules();
+			if ( ! isset( $schedules[ $schedule ]['interval'] ) ) {
+				return false;
+			}
+			$interval = (int) $schedules[ $schedule ]['interval'];
+		}
 
-		return self::add_event( $hook, $timestamp, $args, $schedule, true );
+		return self::store_paused_entries(
+			$hook,
+			array(
+				array(
+					'timestamp' => $timestamp,
+					'schedule'  => $schedule,
+					'interval'  => $interval,
+					'args'      => is_array( $args ) ? $args : array(),
+				),
+			)
+		);
+	}
+
+	/**
+	 * Append entries to the paused store of a hook.
+	 *
+	 * @param string $hook    Hook name.
+	 * @param array  $entries Raw entries.
+	 * @return bool
+	 */
+	private static function store_paused_entries( $hook, $entries ) {
+		$map = self::get_paused_event_map();
+
+		foreach ( $entries as $entry ) {
+			$entry = oli_cj_normalize_paused_entry( $entry );
+			if ( $entry ) {
+				$map[ $hook ][] = $entry;
+			}
+		}
+
+		self::update_plugin_option( 'oli_cj_paused_events', $map );
+		return true;
+	}
+
+	/**
+	 * Remove paused events of a hook, optionally only one timestamp and/or signature.
+	 *
+	 * @param string      $hook      Hook name.
+	 * @param int|null    $timestamp Timestamp to match, null for any.
+	 * @param string|null $sig       Arguments signature to match, null for any.
+	 * @return int Number of removed events.
+	 */
+	private static function remove_paused_events( $hook, $timestamp = null, $sig = null ) {
+		$map = self::get_paused_event_map();
+		if ( empty( $map[ $hook ] ) ) {
+			return 0;
+		}
+
+		$kept = array();
+		foreach ( $map[ $hook ] as $entry ) {
+			$matches = ( null === $timestamp || (int) $timestamp === $entry['timestamp'] )
+				&& ( null === $sig || oli_cj_paused_entry_sig( $entry ) === $sig );
+			if ( ! $matches ) {
+				$kept[] = $entry;
+			}
+		}
+
+		$removed = count( $map[ $hook ] ) - count( $kept );
+		if ( 0 === $removed ) {
+			return 0;
+		}
+
+		if ( empty( $kept ) ) {
+			unset( $map[ $hook ] );
+		} else {
+			$map[ $hook ] = $kept;
+		}
+
+		self::update_plugin_option( 'oli_cj_paused_events', $map );
+		return $removed;
+	}
+
+	/**
+	 * Take the scheduled events of a hook out of the cron array and store them as paused.
+	 *
+	 * The store is written before unscheduling, so an interrupted request
+	 * cannot lose events.
+	 *
+	 * @param string $hook Hook name.
+	 * @return bool False when an event could not be unscheduled.
+	 */
+	private static function move_scheduled_events_to_paused( $hook ) {
+		$events = array();
+		foreach ( self::get_all_events() as $event ) {
+			if ( $event['hook'] === $hook ) {
+				$events[] = $event;
+			}
+		}
+
+		if ( empty( $events ) ) {
+			return true;
+		}
+
+		$map    = self::get_paused_event_map();
+		$before = isset( $map[ $hook ] ) ? $map[ $hook ] : array();
+
+		self::store_paused_entries( $hook, $events );
+
+		$moved                      = array();
+		self::$moving_paused_events = true;
+		foreach ( $events as $event ) {
+			if ( true === wp_unschedule_event( $event['timestamp'], $hook, $event['args'], true ) ) {
+				$moved[] = $event;
+			}
+		}
+		self::$moving_paused_events = false;
+
+		if ( count( $moved ) === count( $events ) ) {
+			return true;
+		}
+
+		$map[ $hook ] = $before;
+		self::update_plugin_option( 'oli_cj_paused_events', $map );
+		self::store_paused_entries( $hook, $moved );
+
+		return false;
+	}
+
+	/**
+	 * Put the paused events of a hook back in the cron array.
+	 *
+	 * @param string $hook Hook name.
+	 * @return array Entries that could not be scheduled again; they stay stored.
+	 */
+	private static function reschedule_paused_events( $hook ) {
+		$map = self::get_paused_event_map();
+		if ( empty( $map[ $hook ] ) ) {
+			return array();
+		}
+
+		$failed                     = array();
+		self::$moving_paused_events = true;
+		foreach ( $map[ $hook ] as $entry ) {
+			if ( ! oli_cj_reschedule_paused_entry( $hook, $entry ) ) {
+				$failed[] = $entry;
+			}
+		}
+		self::$moving_paused_events = false;
+
+		if ( empty( $failed ) ) {
+			unset( $map[ $hook ] );
+		} else {
+			$map[ $hook ] = $failed;
+		}
+
+		self::update_plugin_option( 'oli_cj_paused_events', $map );
+		return $failed;
+	}
+
+	/**
+	 * Keep events scheduled for a paused hook in the paused store.
+	 *
+	 * Filters `pre_schedule_event`, which covers wp_schedule_event(),
+	 * wp_schedule_single_event() and wp_reschedule_event(). Only events of
+	 * hooks paused in this plugin are affected; identical events already
+	 * stored are not stored twice, so code that schedules its event on every
+	 * request does not grow the store.
+	 *
+	 * @param null|bool|WP_Error $pre   Value from earlier filters.
+	 * @param stdClass           $event Event being scheduled.
+	 * @return null|bool|WP_Error
+	 */
+	public static function divert_paused_schedule( $pre, $event ) {
+		if ( null !== $pre || self::$moving_paused_events || ! is_object( $event ) || empty( $event->hook ) || ! is_string( $event->hook ) ) {
+			return $pre;
+		}
+
+		$hook = $event->hook;
+		if ( ! self::is_hook_paused( $hook ) ) {
+			return $pre;
+		}
+
+		$entry = oli_cj_normalize_paused_entry(
+			array(
+				'timestamp' => isset( $event->timestamp ) ? $event->timestamp : time(),
+				'schedule'  => isset( $event->schedule ) ? $event->schedule : false,
+				'interval'  => isset( $event->interval ) ? $event->interval : 0,
+				'args'      => isset( $event->args ) ? $event->args : array(),
+			)
+		);
+		if ( ! $entry ) {
+			return $pre;
+		}
+
+		$map    = self::get_paused_event_map();
+		$stored = isset( $map[ $hook ] ) ? $map[ $hook ] : array();
+		$sig    = oli_cj_paused_entry_sig( $entry );
+
+		foreach ( $stored as $existing ) {
+			if ( $existing['schedule'] === $entry['schedule'] && oli_cj_paused_entry_sig( $existing ) === $sig ) {
+				return false;
+			}
+		}
+
+		if ( count( $stored ) < self::MAX_DIVERTED_PER_HOOK ) {
+			self::store_paused_entries( $hook, array( $entry ) );
+		}
+
+		return false;
+	}
+
+	/**
+	 * Drop stored paused events when their owner clears the hook.
+	 *
+	 * Filters `pre_clear_scheduled_hook` without changing its result, so a
+	 * hook that its plugin unschedules (for example on deactivation) is not
+	 * scheduled again by a later resume.
+	 *
+	 * @param null|int|false|WP_Error $pre  Value from earlier filters.
+	 * @param string                  $hook Hook name.
+	 * @param array                   $args Event arguments.
+	 * @return null|int|false|WP_Error
+	 */
+	public static function forget_cleared_paused_events( $pre, $hook, $args ) {
+		if ( null === $pre && ! self::$moving_paused_events && is_string( $hook ) && self::has_paused_events( $hook ) ) {
+			self::remove_paused_events( $hook, null, oli_cj_paused_entry_sig( array( 'args' => is_array( $args ) ? $args : array() ) ) );
+		}
+
+		return $pre;
+	}
+
+	/**
+	 * Drop stored paused events when their owner unschedules every event of the hook.
+	 *
+	 * Filters `pre_unschedule_hook` without changing its result.
+	 *
+	 * @param null|int|false|WP_Error $pre  Value from earlier filters.
+	 * @param string                  $hook Hook name.
+	 * @return null|int|false|WP_Error
+	 */
+	public static function forget_unscheduled_paused_hook( $pre, $hook ) {
+		if ( null === $pre && ! self::$moving_paused_events && is_string( $hook ) && self::has_paused_events( $hook ) ) {
+			self::remove_paused_events( $hook );
+		}
+
+		return $pre;
 	}
 
 	/**
@@ -995,7 +1234,7 @@ class Oli_CJ_Cron_Manager {
 	}
 
 	/**
-	 * Whether a callback is an internal pause/URL/PHP helper.
+	 * Whether a callback is the internal URL event helper.
 	 *
 	 * @param mixed $callback Callback.
 	 * @return bool
@@ -1005,13 +1244,7 @@ class Oli_CJ_Cron_Manager {
 			return false;
 		}
 
-		$internal = array(
-			'block_paused_execution',
-			'execute_url_event_wrapper',
-			'execute_wrapper',
-		);
-
-		return in_array( $callback[1], $internal, true );
+		return __CLASS__ === $callback[0] && 'execute_url_event_wrapper' === $callback[1];
 	}
 
 	/**
@@ -1021,7 +1254,7 @@ class Oli_CJ_Cron_Manager {
 	 * @return bool
 	 */
 	public static function event_has_action( $hook ) {
-		if ( self::is_php_event( $hook ) || false !== self::get_url( $hook ) ) {
+		if ( false !== self::get_url( $hook ) ) {
 			return true;
 		}
 
@@ -1056,15 +1289,11 @@ class Oli_CJ_Cron_Manager {
 	 * @return string
 	 */
 	public static function get_event_status( $event ) {
-		if ( self::is_php_event( $event['hook'] ) && Oli_CJ_PHP_Events::needs_checking( $event['hook'] ) ) {
-			return 'needs_checking';
-		}
-
 		if ( self::url_needs_checking( $event['hook'] ) ) {
 			return 'needs_checking';
 		}
 
-		if ( self::is_hook_paused( $event['hook'] ) ) {
+		if ( ! empty( $event['paused'] ) || self::is_hook_paused( $event['hook'] ) ) {
 			return 'paused';
 		}
 
@@ -1130,11 +1359,15 @@ class Oli_CJ_Cron_Manager {
 	}
 
 	/**
-	 * Remove stored URL/PHP data when a hook is no longer scheduled.
+	 * Remove stored URL data when a hook is no longer scheduled.
 	 *
 	 * @param string $hook Hook name.
 	 */
 	public static function maybe_cleanup_hook( $hook ) {
+		if ( self::has_paused_events( $hook ) ) {
+			return;
+		}
+
 		foreach ( self::get_all_events() as $event ) {
 			if ( $event['hook'] === $hook ) {
 				return;
@@ -1147,7 +1380,6 @@ class Oli_CJ_Cron_Manager {
 			self::update_plugin_option( 'oli_cj_url_events', $url_events );
 		}
 
-		Oli_CJ_PHP_Events::delete_code( $hook );
 		self::unmark_managed( $hook );
 	}
 

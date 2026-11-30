@@ -74,9 +74,6 @@ class Oli_CJ_List_Table extends WP_List_Table {
 				<option value="noaction" <?php selected( $type_filter, 'noaction' ); ?>><?php echo esc_html__( 'Events with no action', 'oli-cron-jobs' ); ?></option>
 				<option value="core" <?php selected( $type_filter, 'core' ); ?>><?php echo esc_html__( 'WordPress Core', 'oli-cron-jobs' ); ?></option>
 				<option value="custom" <?php selected( $type_filter, 'custom' ); ?>><?php echo esc_html__( 'Custom events', 'oli-cron-jobs' ); ?></option>
-				<?php if ( Oli_CJ_PHP_Events::can_manage() ) : ?>
-					<option value="php" <?php selected( $type_filter, 'php' ); ?>><?php echo esc_html__( 'PHP Events', 'oli-cron-jobs' ); ?></option>
-				<?php endif; ?>
 				<option value="url" <?php selected( $type_filter, 'url' ); ?>><?php echo esc_html__( 'URL Events', 'oli-cron-jobs' ); ?></option>
 				<option value="plugin" <?php selected( $type_filter, 'plugin' ); ?>><?php echo esc_html__( 'Plugin', 'oli-cron-jobs' ); ?></option>
 			</select>
@@ -140,7 +137,7 @@ class Oli_CJ_List_Table extends WP_List_Table {
 		$this->_column_headers = array( $columns, $hidden, $sortable );
 
 		// Bulk delete runs earlier, on admin_init (Oli_CJ_Admin::process_bulk_delete()).
-		$events = Oli_CJ_Admin::visible_events( Oli_CJ_Cron_Manager::get_all_events() );
+		$events = Oli_CJ_Admin::visible_events( Oli_CJ_Cron_Manager::get_listed_events() );
 
 		// Filters are honored only with the list nonce (see Oli_CJ_Admin::list_filters()).
 		$filters = Oli_CJ_Admin::list_filters();
@@ -234,13 +231,12 @@ class Oli_CJ_List_Table extends WP_List_Table {
 	protected function get_views() {
 		$filters = Oli_CJ_Admin::list_filters();
 		$current = $filters['type_filter'];
-		$events  = Oli_CJ_Admin::visible_events( Oli_CJ_Cron_Manager::get_all_events() );
+		$events  = Oli_CJ_Admin::visible_events( Oli_CJ_Cron_Manager::get_listed_events() );
 		$counts  = array(
 			'all'      => 0,
 			'noaction' => 0,
 			'core'     => 0,
 			'custom'   => 0,
-			'php'      => 0,
 		);
 
 		foreach ( $events as $event ) {
@@ -260,12 +256,7 @@ class Oli_CJ_List_Table extends WP_List_Table {
 			'noaction' => __( 'Events with no action', 'oli-cron-jobs' ),
 			'core'     => __( 'WordPress core', 'oli-cron-jobs' ),
 			'custom'   => __( 'Custom events', 'oli-cron-jobs' ),
-			'php'      => __( 'PHP', 'oli-cron-jobs' ),
 		);
-
-		if ( ! Oli_CJ_PHP_Events::can_manage() ) {
-			unset( $labels['php'] );
-		}
 
 		$views = array();
 		foreach ( $labels as $slug => $label ) {
@@ -321,23 +312,18 @@ class Oli_CJ_List_Table extends WP_List_Table {
 	 */
 	protected function column_hook( $item ) {
 		$actions = array();
+		$paused  = ! empty( $item['paused'] );
 
 		$nonce = wp_create_nonce( 'oli_cj_action' );
 
-		$is_php_event   = Oli_CJ_Cron_Manager::is_php_event( $item['hook'] );
-		$can_manage_php = Oli_CJ_PHP_Events::can_manage();
-		$can_run        = ! $is_php_event || $can_manage_php;
-		$can_mutate     = ! $is_php_event || $can_manage_php;
-
-		if ( $can_run ) {
+		// A paused event is not in the cron array, so it cannot be run or edited until resumed.
+		if ( ! $paused ) {
 			$actions['run'] = sprintf(
 				'<a href="%s">%s</a>',
 				esc_url( admin_url( 'tools.php?page=oli-cron-jobs&action=run_now&hook=' . rawurlencode( $item['hook'] ) . '&args=' . rawurlencode( wp_json_encode( $item['args'] ) ) . '&_wpnonce=' . $nonce ) ),
 				esc_html__( 'Run Now', 'oli-cron-jobs' )
 			);
-		}
 
-		if ( $can_mutate ) {
 			$actions['edit'] = sprintf(
 				'<a href="%s">%s</a>',
 				esc_url( Oli_CJ_Admin::edit_link_url( $item['hook'], $item['timestamp'], $item['sig'] ) ),
@@ -345,27 +331,25 @@ class Oli_CJ_List_Table extends WP_List_Table {
 			);
 		}
 
-		if ( $can_mutate ) {
-			$actions['delete'] = sprintf(
-				'<a href="%s" class="delete oli-cj-confirm" data-oli-cj-confirm="%s">%s</a>',
-				esc_url( admin_url( 'tools.php?page=oli-cron-jobs&action=delete_event&hook=' . rawurlencode( $item['hook'] ) . '&timestamp=' . $item['timestamp'] . '&sig=' . rawurlencode( $item['sig'] ) . '&_wpnonce=' . $nonce ) ),
-				esc_attr( __( 'Are you sure?', 'oli-cron-jobs' ) ),
-				esc_html__( 'Delete', 'oli-cron-jobs' )
-			);
+		$actions['delete'] = sprintf(
+			'<a href="%s" class="delete oli-cj-confirm" data-oli-cj-confirm="%s">%s</a>',
+			esc_url( admin_url( 'tools.php?page=oli-cron-jobs&action=delete_event&hook=' . rawurlencode( $item['hook'] ) . '&timestamp=' . $item['timestamp'] . '&sig=' . rawurlencode( $item['sig'] ) . '&_wpnonce=' . $nonce ) ),
+			esc_attr( __( 'Are you sure?', 'oli-cron-jobs' ) ),
+			esc_html__( 'Delete', 'oli-cron-jobs' )
+		);
 
-			if ( Oli_CJ_Cron_Manager::is_hook_paused( $item['hook'] ) ) {
-				$actions['resume'] = sprintf(
-					'<a href="%s">%s</a>',
-					esc_url( admin_url( 'tools.php?page=oli-cron-jobs&action=resume_hook&hook=' . rawurlencode( $item['hook'] ) . '&_wpnonce=' . $nonce ) ),
-					esc_html__( 'Resume', 'oli-cron-jobs' )
-				);
-			} else {
-				$actions['pause'] = sprintf(
-					'<a href="%s">%s</a>',
-					esc_url( admin_url( 'tools.php?page=oli-cron-jobs&action=pause_hook&hook=' . rawurlencode( $item['hook'] ) . '&_wpnonce=' . $nonce ) ),
-					esc_html__( 'Pause', 'oli-cron-jobs' )
-				);
-			}
+		if ( $paused || Oli_CJ_Cron_Manager::is_hook_paused( $item['hook'] ) ) {
+			$actions['resume'] = sprintf(
+				'<a href="%s">%s</a>',
+				esc_url( admin_url( 'tools.php?page=oli-cron-jobs&action=resume_hook&hook=' . rawurlencode( $item['hook'] ) . '&_wpnonce=' . $nonce ) ),
+				esc_html__( 'Resume', 'oli-cron-jobs' )
+			);
+		} else {
+			$actions['pause'] = sprintf(
+				'<a href="%s">%s</a>',
+				esc_url( admin_url( 'tools.php?page=oli-cron-jobs&action=pause_hook&hook=' . rawurlencode( $item['hook'] ) . '&_wpnonce=' . $nonce ) ),
+				esc_html__( 'Pause', 'oli-cron-jobs' )
+			);
 		}
 
 		return sprintf( '<code>%s</code>%s', $this->breakable_code( $item['hook'] ), $this->row_actions( $actions ) );

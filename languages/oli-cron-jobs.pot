@@ -2,14 +2,14 @@
 # This file is distributed under the GPL v2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Oli Cron Jobs 0.2.10\n"
+"Project-Id-Version: Oli Cron Jobs 0.2.13\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/oli-cron-jobs\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-10-27T14:55:52+00:00\n"
+"POT-Creation-Date: 2026-11-30T00:41:44+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: oli-cron-jobs\n"
@@ -29,7 +29,7 @@ msgstr ""
 
 #. Description of the plugin
 #: oli-cron-jobs.php
-msgid "Manage scheduled cron events, custom intervals, URL events, and PHP events from the WordPress admin."
+msgid "Manage scheduled cron events, custom intervals, and URL events from the WordPress admin."
 msgstr ""
 
 #. Author of the plugin
@@ -49,552 +49,511 @@ msgstr ""
 
 #: admin/class-oli-cj-admin.php:70
 #: admin/class-oli-cj-admin.php:71
-#: admin/class-oli-cj-admin.php:1320
-#: admin/class-oli-cj-admin.php:1328
+#: admin/class-oli-cj-admin.php:1185
+#: admin/class-oli-cj-admin.php:1191
 msgid "Add Cron Event"
 msgstr ""
 
 #: admin/class-oli-cj-admin.php:81
 #: admin/class-oli-cj-admin.php:82
 #: admin/class-oli-cj-admin.php:129
-#: admin/class-oli-cj-admin.php:216
-#: admin/class-oli-cj-admin.php:1433
-#: admin/class-oli-cj-admin.php:1476
+#: admin/class-oli-cj-admin.php:208
+#: admin/class-oli-cj-admin.php:1280
+#: admin/class-oli-cj-admin.php:1309
 msgid "Edit Cron Event"
 msgstr ""
 
 #: admin/class-oli-cj-admin.php:92
 #: admin/class-oli-cj-admin.php:93
-#: admin/class-oli-cj-admin.php:1580
-#: admin/class-oli-cj-admin.php:1597
+#: admin/class-oli-cj-admin.php:1401
+#: admin/class-oli-cj-admin.php:1418
 msgid "Cron Schedules"
 msgstr ""
 
 #: admin/class-oli-cj-admin.php:101
 #: admin/class-oli-cj-admin.php:102
-#: admin/class-oli-cj-admin.php:1668
-#: admin/class-oli-cj-admin.php:1676
+#: admin/class-oli-cj-admin.php:1493
+#: admin/class-oli-cj-admin.php:1501
 msgid "Cron Logs"
 msgstr ""
 
 #: admin/class-oli-cj-admin.php:110
 #: admin/class-oli-cj-admin.php:111
-#: admin/class-oli-cj-admin.php:1764
-#: admin/class-oli-cj-admin.php:1776
+#: admin/class-oli-cj-admin.php:1593
+#: admin/class-oli-cj-admin.php:1605
 msgid "Cron Settings"
 msgstr ""
 
 #: admin/class-oli-cj-admin.php:140
-#: admin/class-oli-cj-admin.php:1437
+#: admin/class-oli-cj-admin.php:1284
 msgid "This edit link is invalid or has expired. Open the event again from the Cron Jobs list."
 msgstr ""
 
 #: admin/class-oli-cj-admin.php:141
-#: admin/class-oli-cj-admin.php:149
-#: admin/class-oli-cj-admin.php:586
-#: admin/class-oli-cj-admin.php:1081
+#: admin/class-oli-cj-admin.php:562
+#: admin/class-oli-cj-admin.php:968
 msgid "Forbidden"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:148
-#: admin/class-oli-cj-admin.php:1467
-#: admin/class-oli-cj-admin.php:1900
-msgid "You do not have permission to manage PHP cron events."
-msgstr ""
-
-#: admin/class-oli-cj-admin.php:250
+#: admin/class-oli-cj-admin.php:242
 msgid "Are you sure you want to delete the selected events?"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:251
-#: admin/class-oli-cj-admin.php:1619
-#: admin/class-oli-cj-list-table.php:352
+#: admin/class-oli-cj-admin.php:243
+#: admin/class-oli-cj-admin.php:1440
+#: admin/class-oli-cj-list-table.php:337
 msgid "Are you sure?"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:282
-#: admin/class-oli-cj-admin.php:1224
-#: admin/class-oli-cj-admin.php:1228
+#: admin/class-oli-cj-admin.php:278
+#: admin/class-oli-cj-admin.php:1089
+#: admin/class-oli-cj-admin.php:1093
 #: admin/class-oli-cj-list-table.php:28
 msgid "Cron Events"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:585
+#: admin/class-oli-cj-admin.php:561
 msgid "Security check failed."
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1080
+#: admin/class-oli-cj-admin.php:967
 msgid "You do not have permission to import cron data."
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1218
-#: admin/class-oli-cj-admin.php:1317
-#: admin/class-oli-cj-admin.php:1430
+#: admin/class-oli-cj-admin.php:1083
+#: admin/class-oli-cj-admin.php:1182
+#: admin/class-oli-cj-admin.php:1277
+#: admin/class-oli-cj-admin.php:1398
+#: admin/class-oli-cj-admin.php:1490
+#: admin/class-oli-cj-admin.php:1590
 msgid "You do not have permission to manage cron events."
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1230
+#: admin/class-oli-cj-admin.php:1095
 msgid "Add New"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1233
+#: admin/class-oli-cj-admin.php:1098
 msgid "Export CSV"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1244
+#: admin/class-oli-cj-admin.php:1109
 msgid "Search Events"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1260
-#: admin/class-oli-cj-admin.php:1799
+#: admin/class-oli-cj-admin.php:1125
+#: admin/class-oli-cj-admin.php:1628
 #: includes/class-oli-cj-site-health.php:52
 msgid "WP-Cron Status"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1264
+#: admin/class-oli-cj-admin.php:1129
 msgid "Built-in WP-Cron"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1267
-#: admin/class-oli-cj-admin.php:1802
+#: admin/class-oli-cj-admin.php:1132
+#: admin/class-oli-cj-admin.php:1631
 msgid "Disabled (DISABLE_WP_CRON)"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1268
+#: admin/class-oli-cj-admin.php:1133
 msgid "WordPress will not spawn cron on page views. Configure a server cron job that requests wp-cron.php."
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1270
-#: admin/class-oli-cj-admin.php:1805
+#: admin/class-oli-cj-admin.php:1135
+#: admin/class-oli-cj-admin.php:1634
 msgid "Enabled"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1275
-#: admin/class-oli-cj-admin.php:1810
+#: admin/class-oli-cj-admin.php:1140
+#: admin/class-oli-cj-admin.php:1639
 #: includes/class-oli-cj-site-health.php:301
 msgid "Alternate WP-Cron"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1278
-#: admin/class-oli-cj-admin.php:1813
+#: admin/class-oli-cj-admin.php:1143
+#: admin/class-oli-cj-admin.php:1642
 msgid "Enabled (ALTERNATE_WP_CRON)"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1279
-#: admin/class-oli-cj-admin.php:1814
+#: admin/class-oli-cj-admin.php:1144
+#: admin/class-oli-cj-admin.php:1643
 msgid "WordPress redirects visitors to spawn cron. This can be unreliable on some hosts."
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1281
-#: admin/class-oli-cj-admin.php:1816
+#: admin/class-oli-cj-admin.php:1146
+#: admin/class-oli-cj-admin.php:1645
 msgid "Off"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1286
+#: admin/class-oli-cj-admin.php:1151
 msgid "Site timezone"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1290
+#: admin/class-oli-cj-admin.php:1155
 msgid "Spawn test"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1301
+#: admin/class-oli-cj-admin.php:1166
 msgid "Run spawn test"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1303
+#: admin/class-oli-cj-admin.php:1168
 msgid "Sends an HTTP POST request to this site's wp-cron.php to check that WordPress can spawn cron."
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1338
-#: admin/class-oli-cj-admin.php:1492
+#: admin/class-oli-cj-admin.php:1200
+#: admin/class-oli-cj-admin.php:1321
 msgid "Event Type"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1341
-#: admin/class-oli-cj-admin.php:1495
+#: admin/class-oli-cj-admin.php:1203
+#: admin/class-oli-cj-admin.php:1324
 msgid "Standard Event"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1342
-#: admin/class-oli-cj-admin.php:1496
+#: admin/class-oli-cj-admin.php:1204
+#: admin/class-oli-cj-admin.php:1325
 msgid "URL Event"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1344
-#: admin/class-oli-cj-admin.php:1498
-msgid "PHP Event"
-msgstr ""
-
-#: admin/class-oli-cj-admin.php:1353
-#: admin/class-oli-cj-admin.php:1504
+#: admin/class-oli-cj-admin.php:1209
+#: admin/class-oli-cj-admin.php:1330
 msgid "Hook Name"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1356
-msgid "The name of the action hook to execute. Leave empty for a PHP event to generate one."
+#: admin/class-oli-cj-admin.php:1212
+#: admin/class-oli-cj-admin.php:1333
+msgid "The name of the action hook to execute."
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1360
-#: admin/class-oli-cj-admin.php:1511
-#: admin/class-oli-cj-list-table.php:99
+#: admin/class-oli-cj-admin.php:1216
+#: admin/class-oli-cj-admin.php:1337
+#: admin/class-oli-cj-list-table.php:96
 msgid "Next Run"
 msgstr ""
 
 #. translators: %s: site timezone
-#: admin/class-oli-cj-admin.php:1368
-#: admin/class-oli-cj-admin.php:1519
+#: admin/class-oli-cj-admin.php:1224
+#: admin/class-oli-cj-admin.php:1345
 #, php-format
 msgid "When the event should first run, in the site timezone (%s)."
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1377
-#: admin/class-oli-cj-admin.php:1528
-#: admin/class-oli-cj-list-table.php:100
+#: admin/class-oli-cj-admin.php:1233
+#: admin/class-oli-cj-admin.php:1354
+#: admin/class-oli-cj-list-table.php:97
 msgid "Recurrence"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1380
-#: admin/class-oli-cj-admin.php:1531
-#: admin/class-oli-cj-list-table.php:437
-#: includes/class-oli-cj-cli.php:68
-#: includes/class-oli-cj-cron-manager.php:1174
+#: admin/class-oli-cj-admin.php:1236
+#: admin/class-oli-cj-admin.php:1357
+#: admin/class-oli-cj-list-table.php:421
+#: includes/class-oli-cj-cli.php:74
+#: includes/class-oli-cj-cron-manager.php:1406
 msgid "Non-repeating"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1390
-#: admin/class-oli-cj-admin.php:1541
-#: admin/class-oli-cj-list-table.php:98
+#: admin/class-oli-cj-admin.php:1246
+#: admin/class-oli-cj-admin.php:1367
+#: admin/class-oli-cj-list-table.php:95
 msgid "Arguments"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1393
-#: admin/class-oli-cj-admin.php:1544
+#: admin/class-oli-cj-admin.php:1249
+#: admin/class-oli-cj-admin.php:1370
 msgid "JSON array of arguments to pass to the hook. Example: [\"arg1\", \"arg2\"]"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1397
-#: admin/class-oli-cj-admin.php:1548
+#: admin/class-oli-cj-admin.php:1253
+#: admin/class-oli-cj-admin.php:1374
 #: includes/class-oli-cj-logger.php:272
 msgid "URL"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1400
-#: admin/class-oli-cj-admin.php:1551
+#: admin/class-oli-cj-admin.php:1256
+#: admin/class-oli-cj-admin.php:1377
 msgid "The URL to request when this cron event runs."
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1405
-#: admin/class-oli-cj-admin.php:1556
-msgid "PHP Code"
-msgstr ""
-
-#: admin/class-oli-cj-admin.php:1408
-msgid "PHP to run when this event fires. Do not include the opening <?php tag. This has the same access as the plugin editor."
-msgstr ""
-
-#: admin/class-oli-cj-admin.php:1415
+#: admin/class-oli-cj-admin.php:1262
 msgid "Add Event"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1417
-#: admin/class-oli-cj-admin.php:1568
+#: admin/class-oli-cj-admin.php:1264
+#: admin/class-oli-cj-admin.php:1385
 msgid "Cancel"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1446
+#: admin/class-oli-cj-admin.php:1293
 msgid "Invalid event parameters."
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1452
-#: admin/class-oli-cj-admin.php:1898
+#: admin/class-oli-cj-admin.php:1299
+#: admin/class-oli-cj-admin.php:1727
 msgid "Event not found."
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1481
-msgid "This PHP event needs checking. Re-save it to refresh the integrity hash before it can run."
-msgstr ""
-
-#: admin/class-oli-cj-admin.php:1507
-msgid "The name of the action hook to execute."
-msgstr ""
-
-#: admin/class-oli-cj-admin.php:1559
-msgid "PHP to run when this event fires. Do not include the opening <?php tag."
-msgstr ""
-
-#: admin/class-oli-cj-admin.php:1566
+#: admin/class-oli-cj-admin.php:1383
 msgid "Update Event"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1590
+#: admin/class-oli-cj-admin.php:1411
 msgid "Schedule added successfully."
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1601
+#: admin/class-oli-cj-admin.php:1422
 msgid "Existing Schedules"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1605
+#: admin/class-oli-cj-admin.php:1426
 msgid "Name"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1606
-#: admin/class-oli-cj-admin.php:1643
+#: admin/class-oli-cj-admin.php:1427
+#: admin/class-oli-cj-admin.php:1464
 msgid "Display Name"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1607
+#: admin/class-oli-cj-admin.php:1428
 msgid "Interval"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1608
+#: admin/class-oli-cj-admin.php:1429
 msgid "Actions"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1620
-#: admin/class-oli-cj-list-table.php:125
-#: admin/class-oli-cj-list-table.php:353
+#: admin/class-oli-cj-admin.php:1441
+#: admin/class-oli-cj-list-table.php:122
+#: admin/class-oli-cj-list-table.php:338
 msgid "Delete"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1623
+#: admin/class-oli-cj-admin.php:1444
 msgid "Built-in"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1631
+#: admin/class-oli-cj-admin.php:1452
 msgid "Add New Schedule"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1636
+#: admin/class-oli-cj-admin.php:1457
 msgid "Internal Name"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1639
+#: admin/class-oli-cj-admin.php:1460
 msgid "Lowercase letters, numbers, and underscores only."
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1649
+#: admin/class-oli-cj-admin.php:1470
 msgid "Interval (seconds)"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1652
+#: admin/class-oli-cj-admin.php:1473
 msgid "Number of seconds between executions."
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1657
+#: admin/class-oli-cj-admin.php:1478
 msgid "Add Schedule"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1678
+#: admin/class-oli-cj-admin.php:1503
 msgid "Are you sure you want to clear all logs?"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1679
-#: admin/class-oli-cj-admin.php:1682
+#: admin/class-oli-cj-admin.php:1504
+#: admin/class-oli-cj-admin.php:1507
 msgid "Clear All Logs"
 msgstr ""
 
 #. translators: 1: number of log entries shown, 2: total log entries
-#: admin/class-oli-cj-admin.php:1693
+#: admin/class-oli-cj-admin.php:1518
 #, php-format
 msgid "Showing %1$d of %2$d log entries"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1704
+#: admin/class-oli-cj-admin.php:1529
 msgid "Date/Time"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1705
-#: admin/class-oli-cj-list-table.php:97
+#: admin/class-oli-cj-admin.php:1530
+#: admin/class-oli-cj-list-table.php:94
 msgid "Hook"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1706
+#: admin/class-oli-cj-admin.php:1531
 msgid "Type"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1707
+#: admin/class-oli-cj-admin.php:1532
 msgid "Duration"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1708
-#: admin/class-oli-cj-list-table.php:102
+#: admin/class-oli-cj-admin.php:1533
+#: admin/class-oli-cj-list-table.php:99
 msgid "Status"
 msgstr ""
 
 #. translators: %d: log retention days
-#: admin/class-oli-cj-admin.php:1719
+#: admin/class-oli-cj-admin.php:1544
 #, php-format
 msgid "No executions have been recorded yet. Entries appear here after cron runs. Logs are kept for %d days (change this under Settings)."
 msgstr ""
 
 #. translators: %s: duration in seconds
-#: admin/class-oli-cj-admin.php:1737
+#: admin/class-oli-cj-admin.php:1562
 #, php-format
 msgid "%ss"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1747
+#: admin/class-oli-cj-admin.php:1572
 msgid "Success"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1770
+#: admin/class-oli-cj-admin.php:1599
 msgid "Settings saved successfully."
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1784
+#: admin/class-oli-cj-admin.php:1613
 #: includes/class-oli-cj-site-health.php:305
 msgid "Log Retention (days)"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1787
+#: admin/class-oli-cj-admin.php:1616
 msgid "Number of days to keep log entries before automatic cleanup."
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1792
+#: admin/class-oli-cj-admin.php:1621
 msgid "Save Settings"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1796
+#: admin/class-oli-cj-admin.php:1625
 msgid "System Information"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1803
+#: admin/class-oli-cj-admin.php:1632
 msgid "WP-Cron is disabled. Make sure you have a server cron job configured."
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1821
+#: admin/class-oli-cj-admin.php:1650
 msgid "Total Events"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1825
+#: admin/class-oli-cj-admin.php:1654
 msgid "Total Logs"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1830
+#: admin/class-oli-cj-admin.php:1659
 msgid "Export / Import"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1832
+#: admin/class-oli-cj-admin.php:1661
 msgid "Export Events and Schedules"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1833
+#: admin/class-oli-cj-admin.php:1662
 msgid "Export custom cron events, custom schedules, and paused hooks as a JSON file."
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1836
+#: admin/class-oli-cj-admin.php:1665
 msgid "Export Data"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1840
+#: admin/class-oli-cj-admin.php:1669
 msgid "Import Events and Schedules"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1841
+#: admin/class-oli-cj-admin.php:1670
 msgid "Import events and schedules from a previously exported JSON file. This will not delete existing events."
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1845
+#: admin/class-oli-cj-admin.php:1674
 msgid "JSON file to import"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1849
+#: admin/class-oli-cj-admin.php:1678
 msgid "Import Data"
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1893
+#: admin/class-oli-cj-admin.php:1722
 msgid "Cron event added successfully."
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1894
+#: admin/class-oli-cj-admin.php:1723
 msgid "Event deleted successfully."
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1895
+#: admin/class-oli-cj-admin.php:1724
 msgid "Event updated successfully."
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1896
+#: admin/class-oli-cj-admin.php:1725
 msgid "Event executed successfully."
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1897
+#: admin/class-oli-cj-admin.php:1726
 msgid "The event did not run successfully."
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1899
-msgid "This PHP cron event could not be executed."
-msgstr ""
-
-#: admin/class-oli-cj-admin.php:1901
-msgid "Enter PHP code for this event."
-msgstr ""
-
-#: admin/class-oli-cj-admin.php:1902
+#: admin/class-oli-cj-admin.php:1728
 msgid "A hook name is required for URL cron events."
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1903
+#: admin/class-oli-cj-admin.php:1729
 msgid "Enter a URL for this event."
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1904
+#: admin/class-oli-cj-admin.php:1730
 msgid "A hook name is required."
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1905
+#: admin/class-oli-cj-admin.php:1731
 msgid "Hook paused successfully."
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1906
+#: admin/class-oli-cj-admin.php:1732
 msgid "Hook resumed successfully."
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1907
+#: admin/class-oli-cj-admin.php:1733
+msgid "The hook could not be paused. Some of its events are still scheduled."
+msgstr ""
+
+#: admin/class-oli-cj-admin.php:1734
+msgid "The hook stays paused: some of its events could not be scheduled again. Check that their schedule still exists."
+msgstr ""
+
+#: admin/class-oli-cj-admin.php:1735
 msgid "Schedule deleted successfully."
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1908
+#: admin/class-oli-cj-admin.php:1736
 msgid "Logs cleared successfully."
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1909
+#: admin/class-oli-cj-admin.php:1737
 msgid "Data exported successfully."
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1910
+#: admin/class-oli-cj-admin.php:1738
 msgid "Data imported successfully."
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1911
+#: admin/class-oli-cj-admin.php:1739
 msgid "The import file could not be read."
 msgstr ""
 
-#: admin/class-oli-cj-admin.php:1912
+#: admin/class-oli-cj-admin.php:1740
 msgid "Cron spawn test finished. See the WP-Cron status panel for the result."
 msgstr ""
 
 #. translators: %d: number of imported items
-#: admin/class-oli-cj-admin.php:1920
+#: admin/class-oli-cj-admin.php:1748
 #, php-format
 msgid "%d item imported successfully."
 msgid_plural "%d items imported successfully."
 msgstr[0] ""
 msgstr[1] ""
-
-#: admin/class-oli-cj-admin.php:1953
-msgid "PHP cron events"
-msgstr ""
-
-#: admin/class-oli-cj-admin.php:1954
-msgid "PHP events run stored PHP with eval() when they fire. This is equivalent in risk to the plugin editor: the code runs with the same privileges as WordPress. Managing them requires manage_options and the oli_cj_manage_php_events capability (administrators have it by default), plus edit_files. On a multisite network only a super administrator may manage PHP events."
-msgstr ""
-
-#: admin/class-oli-cj-admin.php:1955
-msgid "Stored PHP is protected with an integrity hash. If the code is changed outside this screen, the event will not run until it is re-saved. They cannot be added, edited, or executed when DISALLOW_FILE_EDIT or DISALLOW_FILE_MODS is set. Disable the feature entirely with OLI_CJ_DISABLE_PHP_EVENTS. Only create PHP events with code you trust."
-msgstr ""
 
 #: admin/class-oli-cj-list-table.php:27
 msgid "Cron Event"
@@ -609,23 +568,24 @@ msgid "All Statuses"
 msgstr ""
 
 #: admin/class-oli-cj-list-table.php:54
-#: admin/class-oli-cj-list-table.php:491
-#: includes/class-oli-cj-cli.php:69
+#: admin/class-oli-cj-list-table.php:475
+#: includes/class-oli-cj-cli.php:68
 msgid "Scheduled"
 msgstr ""
 
 #: admin/class-oli-cj-list-table.php:55
-#: admin/class-oli-cj-list-table.php:492
+#: admin/class-oli-cj-list-table.php:476
 msgid "Late"
 msgstr ""
 
 #: admin/class-oli-cj-list-table.php:56
-#: admin/class-oli-cj-list-table.php:493
+#: admin/class-oli-cj-list-table.php:477
 msgid "Missed"
 msgstr ""
 
 #: admin/class-oli-cj-list-table.php:57
-#: admin/class-oli-cj-list-table.php:494
+#: admin/class-oli-cj-list-table.php:478
+#: includes/class-oli-cj-cli.php:66
 msgid "Paused"
 msgstr ""
 
@@ -650,149 +610,136 @@ msgid "All Types"
 msgstr ""
 
 #: admin/class-oli-cj-list-table.php:74
-#: admin/class-oli-cj-list-table.php:260
+#: admin/class-oli-cj-list-table.php:256
 msgid "Events with no action"
 msgstr ""
 
 #: admin/class-oli-cj-list-table.php:75
-#: includes/class-oli-cj-cron-manager.php:670
+#: includes/class-oli-cj-cron-manager.php:579
 msgid "WordPress Core"
 msgstr ""
 
 #: admin/class-oli-cj-list-table.php:76
-#: admin/class-oli-cj-list-table.php:262
+#: admin/class-oli-cj-list-table.php:258
 msgid "Custom events"
 msgstr ""
 
-#: admin/class-oli-cj-list-table.php:78
-msgid "PHP Events"
-msgstr ""
-
-#: admin/class-oli-cj-list-table.php:80
+#: admin/class-oli-cj-list-table.php:77
 msgid "URL Events"
 msgstr ""
 
-#: admin/class-oli-cj-list-table.php:81
+#: admin/class-oli-cj-list-table.php:78
 msgid "Plugin"
 msgstr ""
 
-#: admin/class-oli-cj-list-table.php:84
+#: admin/class-oli-cj-list-table.php:81
 msgid "Filter"
 msgstr ""
 
-#: admin/class-oli-cj-list-table.php:101
+#: admin/class-oli-cj-list-table.php:98
 msgid "Callbacks"
 msgstr ""
 
-#: admin/class-oli-cj-list-table.php:259
+#: admin/class-oli-cj-list-table.php:255
 msgid "All"
 msgstr ""
 
-#: admin/class-oli-cj-list-table.php:261
+#: admin/class-oli-cj-list-table.php:257
 msgid "WordPress core"
 msgstr ""
 
-#: admin/class-oli-cj-list-table.php:263
-#: includes/class-oli-cj-logger.php:271
-msgid "PHP"
-msgstr ""
-
 #. translators: %s: cron hook name
-#: admin/class-oli-cj-list-table.php:308
+#: admin/class-oli-cj-list-table.php:299
 #, php-format
 msgid "Select %s"
 msgstr ""
 
-#: admin/class-oli-cj-list-table.php:336
+#: admin/class-oli-cj-list-table.php:324
 msgid "Run Now"
 msgstr ""
 
-#: admin/class-oli-cj-list-table.php:344
+#: admin/class-oli-cj-list-table.php:330
 msgid "Edit"
 msgstr ""
 
-#: admin/class-oli-cj-list-table.php:360
+#: admin/class-oli-cj-list-table.php:345
 msgid "Resume"
 msgstr ""
 
-#: admin/class-oli-cj-list-table.php:366
+#: admin/class-oli-cj-list-table.php:351
 msgid "Pause"
 msgstr ""
 
-#: admin/class-oli-cj-list-table.php:382
-#: admin/class-oli-cj-list-table.php:460
+#: admin/class-oli-cj-list-table.php:366
+#: admin/class-oli-cj-list-table.php:444
 msgid "None"
 msgstr ""
 
 #. translators: %s: human-readable time difference
-#: admin/class-oli-cj-list-table.php:402
+#: admin/class-oli-cj-list-table.php:386
 #, php-format
 msgid "%s ago"
 msgstr ""
 
 #. translators: %s: human-readable time difference
-#: admin/class-oli-cj-list-table.php:407
+#: admin/class-oli-cj-list-table.php:391
 #, php-format
 msgid "in %s"
 msgstr ""
 
 #. translators: 1: UTC datetime, 2: relative time
-#: admin/class-oli-cj-list-table.php:420
+#: admin/class-oli-cj-list-table.php:404
 #, php-format
 msgid "UTC: %1$s · %2$s"
 msgstr ""
 
 #. translators: %d: callback priority
-#: admin/class-oli-cj-list-table.php:471
+#: admin/class-oli-cj-list-table.php:455
 #, php-format
 msgid "priority: %d"
 msgstr ""
 
-#: admin/class-oli-cj-list-table.php:495
+#: admin/class-oli-cj-list-table.php:479
 msgid "Needs checking"
 msgstr ""
 
 #. translators: %s: search query
-#: admin/class-oli-cj-list-table.php:527
+#: admin/class-oli-cj-list-table.php:511
 #, php-format
 msgid "No events match \"%s\"."
 msgstr ""
 
-#: admin/class-oli-cj-list-table.php:531
+#: admin/class-oli-cj-list-table.php:515
 msgid "Clear search"
 msgstr ""
 
-#: admin/class-oli-cj-list-table.php:535
+#: admin/class-oli-cj-list-table.php:519
 #: includes/class-oli-cj-cli.php:49
 msgid "No cron events found."
 msgstr ""
 
-#: includes/class-oli-cj-cli.php:69
+#: includes/class-oli-cj-cli.php:68
 msgid "Overdue"
 msgstr ""
 
-#: includes/class-oli-cj-cli.php:103
+#: includes/class-oli-cj-cli.php:109
 msgid "Invalid JSON in --args parameter."
 msgstr ""
 
-#: includes/class-oli-cj-cli.php:109
-msgid "PHP cron events are disabled and cannot be executed."
-msgstr ""
-
 #. translators: %s: cron hook name
-#: includes/class-oli-cj-cli.php:114
+#: includes/class-oli-cj-cli.php:115
 #, php-format
 msgid "Running cron event: %s"
 msgstr ""
 
 #. translators: %s: cron hook name
-#: includes/class-oli-cj-cli.php:119
+#: includes/class-oli-cj-cli.php:120
 #, php-format
 msgid "Cron event %s has been executed."
 msgstr ""
 
 #. translators: 1: number of events, 2: hook name
-#: includes/class-oli-cj-cli.php:149
+#: includes/class-oli-cj-cli.php:150
 #, php-format
 msgid "Deleted %1$d instance of %2$s."
 msgid_plural "Deleted %1$d instances of %2$s."
@@ -800,61 +747,61 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: cron hook name
-#: includes/class-oli-cj-cli.php:161
+#: includes/class-oli-cj-cli.php:162
 #, php-format
 msgid "No events found for hook: %s"
 msgstr ""
 
-#: includes/class-oli-cj-cli.php:164
+#: includes/class-oli-cj-cli.php:165
 msgid "Please specify --all flag to delete all instances of the hook."
 msgstr ""
 
 #. translators: %s: cron hook name
-#: includes/class-oli-cj-cli.php:189
+#: includes/class-oli-cj-cli.php:190
 #, php-format
 msgid "Hook %s has been paused."
 msgstr ""
 
 #. translators: %s: cron hook name
-#: includes/class-oli-cj-cli.php:192
+#: includes/class-oli-cj-cli.php:193
 #, php-format
 msgid "Failed to pause hook: %s"
 msgstr ""
 
 #. translators: %s: cron hook name
-#: includes/class-oli-cj-cli.php:217
+#: includes/class-oli-cj-cli.php:218
 #, php-format
 msgid "Hook %s has been resumed."
 msgstr ""
 
 #. translators: %s: cron hook name
-#: includes/class-oli-cj-cli.php:220
+#: includes/class-oli-cj-cli.php:221
 #, php-format
 msgid "Failed to resume hook: %s"
 msgstr ""
 
-#: includes/class-oli-cj-cron-manager.php:656
-#: includes/class-oli-cj-cron-manager.php:737
+#: includes/class-oli-cj-cron-manager.php:558
+#: includes/class-oli-cj-cron-manager.php:659
 msgid "Unknown"
 msgstr ""
 
+#. translators: %s: mu-plugin file name
+#: includes/class-oli-cj-cron-manager.php:592
+#, php-format
+msgid "MU-Plugin: %s"
+msgstr ""
+
 #. translators: %s: plugin name or slug
-#: includes/class-oli-cj-cron-manager.php:688
-#: includes/class-oli-cj-cron-manager.php:699
+#: includes/class-oli-cj-cron-manager.php:614
+#: includes/class-oli-cj-cron-manager.php:625
 #, php-format
 msgid "Plugin: %s"
 msgstr ""
 
 #. translators: %s: theme name
-#: includes/class-oli-cj-cron-manager.php:716
+#: includes/class-oli-cj-cron-manager.php:651
 #, php-format
 msgid "Theme: %s"
-msgstr ""
-
-#. translators: %s: mu-plugin file name
-#: includes/class-oli-cj-cron-manager.php:729
-#, php-format
-msgid "MU-Plugin: %s"
 msgstr ""
 
 #: includes/class-oli-cj-logger.php:250
@@ -885,6 +832,10 @@ msgstr ""
 msgid "Manual"
 msgstr ""
 
+#: includes/class-oli-cj-logger.php:271
+msgid "PHP"
+msgstr ""
+
 #: includes/class-oli-cj-logger.php:273
 msgid "Blocked"
 msgstr ""
@@ -908,32 +859,6 @@ msgid "%d Issue"
 msgid_plural "%d Issues"
 msgstr[0] ""
 msgstr[1] ""
-
-#: includes/class-oli-cj-php-events.php:220
-msgid "PHP cron events are disabled by OLI_CJ_DISABLE_PHP_EVENTS or OLI_CJ_DISALLOW_PHP_EVENTS."
-msgstr ""
-
-#: includes/class-oli-cj-php-events.php:224
-msgid "PHP cron events cannot be managed because DISALLOW_FILE_MODS is enabled."
-msgstr ""
-
-#: includes/class-oli-cj-php-events.php:228
-msgid "PHP cron events cannot be managed because DISALLOW_FILE_EDIT is enabled."
-msgstr ""
-
-#: includes/class-oli-cj-php-events.php:232
-msgid "PHP cron events can only be managed by a super administrator on a multisite network."
-msgstr ""
-
-#. translators: %s: capability name
-#: includes/class-oli-cj-php-events.php:238
-#, php-format
-msgid "PHP cron events require the %s capability."
-msgstr ""
-
-#: includes/class-oli-cj-php-events.php:244
-msgid "PHP cron events require the edit_files capability (the same permission used by the plugin and theme editors)."
-msgstr ""
 
 #. translators: %d: number of seconds
 #: includes/class-oli-cj-schedule-manager.php:138

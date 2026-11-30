@@ -47,8 +47,8 @@ class Oli_CJ_Plugin {
 	 */
 	private function load_dependencies() {
 		require_once OLI_CJ_PLUGIN_DIR . 'includes/oli-cj-ownership.php';
+		require_once OLI_CJ_PLUGIN_DIR . 'includes/oli-cj-paused-events.php';
 		require_once OLI_CJ_PLUGIN_DIR . 'includes/class-oli-cj-cron-manager.php';
-		require_once OLI_CJ_PLUGIN_DIR . 'includes/class-oli-cj-php-events.php';
 		require_once OLI_CJ_PLUGIN_DIR . 'includes/class-oli-cj-schedule-manager.php';
 		require_once OLI_CJ_PLUGIN_DIR . 'includes/class-oli-cj-logger.php';
 		require_once OLI_CJ_PLUGIN_DIR . 'includes/class-oli-cj-site-health.php';
@@ -70,7 +70,7 @@ class Oli_CJ_Plugin {
 	private function init_hooks() {
 		add_action( 'init', array( $this, 'init' ) );
 
-		// Register URL handlers and pause guards now, not on a later init callback.
+		// Register URL handlers and paused-event filters now, not on a later init callback.
 		Oli_CJ_Cron_Manager::init();
 	}
 
@@ -78,9 +78,7 @@ class Oli_CJ_Plugin {
 	 * Initialize plugin components
 	 */
 	public function init() {
-		Oli_CJ_PHP_Events::grant_default_caps();
 		Oli_CJ_Cron_Manager::register_event_handlers();
-		Oli_CJ_Cron_Manager::register_paused_hook_guards();
 		Oli_CJ_Logger::get_instance();
 		Oli_CJ_Site_Health::get_instance();
 		Oli_CJ_Notices::get_instance();
@@ -99,14 +97,15 @@ class Oli_CJ_Plugin {
 	 */
 	public static function activate() {
 		require_once OLI_CJ_PLUGIN_DIR . 'includes/class-oli-cj-logger.php';
-		require_once OLI_CJ_PLUGIN_DIR . 'includes/class-oli-cj-php-events.php';
 
 		if ( false === get_option( 'oli_cj_log_retention_days' ) ) {
 			update_option( 'oli_cj_log_retention_days', 30 );
 		}
 
-		Oli_CJ_PHP_Events::grant_default_caps();
 		self::maybe_upgrade();
+
+		// Events restored on deactivation are paused again.
+		Oli_CJ_Cron_Manager::sync_paused_events();
 
 		flush_rewrite_rules();
 	}
@@ -125,11 +124,12 @@ class Oli_CJ_Plugin {
 		Oli_CJ_Logger::create_table();
 
 		self::migrate_legacy_options();
+		self::remove_php_events();
 		self::migrate_managed_hooks();
 
-		if ( class_exists( 'Oli_CJ_PHP_Events' ) ) {
-			Oli_CJ_PHP_Events::grant_default_caps();
-		}
+		// Up to 0.2.12, paused hooks kept their events in the cron array.
+		Oli_CJ_Cron_Manager::reset_option_cache();
+		Oli_CJ_Cron_Manager::sync_paused_events();
 
 		update_option( 'oli_cj_version', OLI_CJ_VERSION );
 	}
@@ -146,7 +146,6 @@ class Oli_CJ_Plugin {
 			'oli_cron_jobs_paused_hooks'       => 'oli_cj_paused_hooks',
 			'oli_cron_jobs_managed_hooks'      => 'oli_cj_managed_hooks',
 			'oli_cron_jobs_url_events'         => 'oli_cj_url_events',
-			'oli_cron_jobs_php_events'         => 'oli_cj_php_events',
 			'oli_cron_jobs_custom_schedules'   => 'oli_cj_custom_schedules',
 		);
 
@@ -162,6 +161,69 @@ class Oli_CJ_Plugin {
 			}
 
 			delete_option( $old_key );
+		}
+	}
+
+	/**
+	 * Unschedule and delete leftover PHP cron events from older versions.
+	 *
+	 * Inline so upgrades never require the removed PHP events class.
+	 */
+	private static function remove_php_events() {
+		$current = get_option( 'oli_cj_php_events', array() );
+		$legacy  = get_option( 'oli_cron_jobs_php_events', array() );
+
+		if ( ! is_array( $current ) ) {
+			$current = array();
+		}
+		if ( ! is_array( $legacy ) ) {
+			$legacy = array();
+		}
+
+		$hooks = array_values(
+			array_unique(
+				array_filter(
+					array_merge( array_keys( $current ), array_keys( $legacy ) )
+				)
+			)
+		);
+
+		foreach ( $hooks as $hook ) {
+			wp_clear_scheduled_hook( (string) $hook );
+		}
+
+		delete_option( 'oli_cj_php_events' );
+		delete_option( 'oli_cron_jobs_php_events' );
+
+		if ( ! empty( $hooks ) ) {
+			foreach ( array( 'oli_cj_paused_hooks', 'oli_cj_managed_hooks', 'oli_cj_created_hooks' ) as $option_key ) {
+				$list = get_option( $option_key, array() );
+				if ( ! is_array( $list ) ) {
+					continue;
+				}
+
+				$filtered = array_values( array_diff( $list, $hooks ) );
+				update_option( $option_key, $filtered );
+
+				if ( class_exists( 'Oli_CJ_Cron_Manager' ) ) {
+					Oli_CJ_Cron_Manager::update_plugin_option( $option_key, $filtered );
+				}
+			}
+		}
+
+		if ( function_exists( 'wp_roles' ) ) {
+			$roles = wp_roles();
+			if ( $roles && ! empty( $roles->role_objects ) ) {
+				foreach ( $roles->role_objects as $role ) {
+					if ( $role->has_cap( 'oli_cj_manage_php_events' ) ) {
+						$role->remove_cap( 'oli_cj_manage_php_events' );
+					}
+				}
+			}
+		}
+
+		if ( class_exists( 'Oli_CJ_Cron_Manager' ) ) {
+			Oli_CJ_Cron_Manager::reset_option_cache();
 		}
 	}
 
@@ -202,6 +264,9 @@ class Oli_CJ_Plugin {
 	 * Plugin deactivation
 	 */
 	public static function deactivate() {
+		// Paused events go back to the cron array so none are lost while inactive.
+		Oli_CJ_Cron_Manager::restore_all_paused_events();
+
 		flush_rewrite_rules();
 	}
 }

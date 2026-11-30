@@ -43,7 +43,7 @@ class Oli_CJ_CLI {
 	 * @param array $assoc_args Associative arguments.
 	 */
 	public function list( $args, $assoc_args ) {
-		$events = Oli_CJ_Cron_Manager::get_all_events();
+		$events = Oli_CJ_Cron_Manager::get_listed_events();
 
 		if ( empty( $events ) ) {
 			WP_CLI::warning( __( 'No cron events found.', 'oli-cron-jobs' ) );
@@ -62,11 +62,17 @@ class Oli_CJ_CLI {
 
 		$items = array();
 		foreach ( $events as $event ) {
+			if ( ! empty( $event['paused'] ) ) {
+				$status = __( 'Paused', 'oli-cron-jobs' );
+			} else {
+				$status = $event['timestamp'] < time() ? __( 'Overdue', 'oli-cron-jobs' ) : __( 'Scheduled', 'oli-cron-jobs' );
+			}
+
 			$items[] = array(
 				'hook'       => $event['hook'],
 				'next_run'   => gmdate( 'Y-m-d H:i:s', $event['timestamp'] ),
 				'recurrence' => $event['schedule'] ? $event['schedule'] : __( 'Non-repeating', 'oli-cron-jobs' ),
-				'status'     => $event['timestamp'] < time() ? __( 'Overdue', 'oli-cron-jobs' ) : __( 'Scheduled', 'oli-cron-jobs' ),
+				'status'     => $status,
 			);
 		}
 
@@ -103,11 +109,6 @@ class Oli_CJ_CLI {
 				WP_CLI::error( __( 'Invalid JSON in --args parameter.', 'oli-cron-jobs' ) );
 				return;
 			}
-		}
-
-		if ( Oli_CJ_Cron_Manager::is_php_event( $hook ) && ! Oli_CJ_PHP_Events::can_execute() ) {
-			WP_CLI::error( __( 'PHP cron events are disabled and cannot be executed.', 'oli-cron-jobs' ) );
-			return;
 		}
 
 		/* translators: %s: cron hook name */
