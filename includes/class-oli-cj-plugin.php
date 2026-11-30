@@ -47,6 +47,7 @@ class Oli_CJ_Plugin {
 	 */
 	private function load_dependencies() {
 		require_once OLI_CJ_PLUGIN_DIR . 'includes/oli-cj-ownership.php';
+		require_once OLI_CJ_PLUGIN_DIR . 'includes/oli-cj-paused-events.php';
 		require_once OLI_CJ_PLUGIN_DIR . 'includes/class-oli-cj-cron-manager.php';
 		require_once OLI_CJ_PLUGIN_DIR . 'includes/class-oli-cj-schedule-manager.php';
 		require_once OLI_CJ_PLUGIN_DIR . 'includes/class-oli-cj-logger.php';
@@ -69,7 +70,7 @@ class Oli_CJ_Plugin {
 	private function init_hooks() {
 		add_action( 'init', array( $this, 'init' ) );
 
-		// Register URL handlers and pause guards now, not on a later init callback.
+		// Register URL handlers and paused-event filters now, not on a later init callback.
 		Oli_CJ_Cron_Manager::init();
 	}
 
@@ -78,7 +79,6 @@ class Oli_CJ_Plugin {
 	 */
 	public function init() {
 		Oli_CJ_Cron_Manager::register_event_handlers();
-		Oli_CJ_Cron_Manager::register_paused_hook_guards();
 		Oli_CJ_Logger::get_instance();
 		Oli_CJ_Site_Health::get_instance();
 		Oli_CJ_Notices::get_instance();
@@ -104,6 +104,9 @@ class Oli_CJ_Plugin {
 
 		self::maybe_upgrade();
 
+		// Events restored on deactivation are paused again.
+		Oli_CJ_Cron_Manager::sync_paused_events();
+
 		flush_rewrite_rules();
 	}
 
@@ -123,6 +126,10 @@ class Oli_CJ_Plugin {
 		self::migrate_legacy_options();
 		self::remove_php_events();
 		self::migrate_managed_hooks();
+
+		// Up to 0.2.12, paused hooks kept their events in the cron array.
+		Oli_CJ_Cron_Manager::reset_option_cache();
+		Oli_CJ_Cron_Manager::sync_paused_events();
 
 		update_option( 'oli_cj_version', OLI_CJ_VERSION );
 	}
@@ -257,6 +264,9 @@ class Oli_CJ_Plugin {
 	 * Plugin deactivation
 	 */
 	public static function deactivate() {
+		// Paused events go back to the cron array so none are lost while inactive.
+		Oli_CJ_Cron_Manager::restore_all_paused_events();
+
 		flush_rewrite_rules();
 	}
 }

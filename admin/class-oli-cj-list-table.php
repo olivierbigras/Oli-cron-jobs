@@ -137,7 +137,7 @@ class Oli_CJ_List_Table extends WP_List_Table {
 		$this->_column_headers = array( $columns, $hidden, $sortable );
 
 		// Bulk delete runs earlier, on admin_init (Oli_CJ_Admin::process_bulk_delete()).
-		$events = Oli_CJ_Admin::visible_events( Oli_CJ_Cron_Manager::get_all_events() );
+		$events = Oli_CJ_Admin::visible_events( Oli_CJ_Cron_Manager::get_listed_events() );
 
 		// Filters are honored only with the list nonce (see Oli_CJ_Admin::list_filters()).
 		$filters = Oli_CJ_Admin::list_filters();
@@ -231,7 +231,7 @@ class Oli_CJ_List_Table extends WP_List_Table {
 	protected function get_views() {
 		$filters = Oli_CJ_Admin::list_filters();
 		$current = $filters['type_filter'];
-		$events  = Oli_CJ_Admin::visible_events( Oli_CJ_Cron_Manager::get_all_events() );
+		$events  = Oli_CJ_Admin::visible_events( Oli_CJ_Cron_Manager::get_listed_events() );
 		$counts  = array(
 			'all'      => 0,
 			'noaction' => 0,
@@ -312,20 +312,24 @@ class Oli_CJ_List_Table extends WP_List_Table {
 	 */
 	protected function column_hook( $item ) {
 		$actions = array();
+		$paused  = ! empty( $item['paused'] );
 
 		$nonce = wp_create_nonce( 'oli_cj_action' );
 
-		$actions['run'] = sprintf(
-			'<a href="%s">%s</a>',
-			esc_url( admin_url( 'tools.php?page=oli-cron-jobs&action=run_now&hook=' . rawurlencode( $item['hook'] ) . '&args=' . rawurlencode( wp_json_encode( $item['args'] ) ) . '&_wpnonce=' . $nonce ) ),
-			esc_html__( 'Run Now', 'oli-cron-jobs' )
-		);
+		// A paused event is not in the cron array, so it cannot be run or edited until resumed.
+		if ( ! $paused ) {
+			$actions['run'] = sprintf(
+				'<a href="%s">%s</a>',
+				esc_url( admin_url( 'tools.php?page=oli-cron-jobs&action=run_now&hook=' . rawurlencode( $item['hook'] ) . '&args=' . rawurlencode( wp_json_encode( $item['args'] ) ) . '&_wpnonce=' . $nonce ) ),
+				esc_html__( 'Run Now', 'oli-cron-jobs' )
+			);
 
-		$actions['edit'] = sprintf(
-			'<a href="%s">%s</a>',
-			esc_url( Oli_CJ_Admin::edit_link_url( $item['hook'], $item['timestamp'], $item['sig'] ) ),
-			esc_html__( 'Edit', 'oli-cron-jobs' )
-		);
+			$actions['edit'] = sprintf(
+				'<a href="%s">%s</a>',
+				esc_url( Oli_CJ_Admin::edit_link_url( $item['hook'], $item['timestamp'], $item['sig'] ) ),
+				esc_html__( 'Edit', 'oli-cron-jobs' )
+			);
+		}
 
 		$actions['delete'] = sprintf(
 			'<a href="%s" class="delete oli-cj-confirm" data-oli-cj-confirm="%s">%s</a>',
@@ -334,7 +338,7 @@ class Oli_CJ_List_Table extends WP_List_Table {
 			esc_html__( 'Delete', 'oli-cron-jobs' )
 		);
 
-		if ( Oli_CJ_Cron_Manager::is_hook_paused( $item['hook'] ) ) {
+		if ( $paused || Oli_CJ_Cron_Manager::is_hook_paused( $item['hook'] ) ) {
 			$actions['resume'] = sprintf(
 				'<a href="%s">%s</a>',
 				esc_url( admin_url( 'tools.php?page=oli-cron-jobs&action=resume_hook&hook=' . rawurlencode( $item['hook'] ) . '&_wpnonce=' . $nonce ) ),

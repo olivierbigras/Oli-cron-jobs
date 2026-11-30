@@ -791,24 +791,32 @@ class Oli_CJ_Admin {
 	 * Handle pause hook action
 	 */
 	private function handle_pause_hook() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			$this->die_forbidden();
+		}
+
 		$hook = $this->get_action_text( 'hook' );
 
-		if ( Oli_CJ_Cron_Manager::pause_hook( $hook ) ) {
-			wp_safe_redirect( self::message_url( 'hook_paused', admin_url( 'tools.php?page=oli-cron-jobs' ) ) );
-			exit;
-		}
+		wp_safe_redirect(
+			self::message_url( Oli_CJ_Cron_Manager::pause_hook( $hook ) ? 'hook_paused' : 'hook_pause_failed', admin_url( 'tools.php?page=oli-cron-jobs' ) )
+		);
+		exit;
 	}
 
 	/**
 	 * Handle resume hook action
 	 */
 	private function handle_resume_hook() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			$this->die_forbidden();
+		}
+
 		$hook = $this->get_action_text( 'hook' );
 
-		if ( Oli_CJ_Cron_Manager::resume_hook( $hook ) ) {
-			wp_safe_redirect( self::message_url( 'hook_resumed', admin_url( 'tools.php?page=oli-cron-jobs' ) ) );
-			exit;
-		}
+		wp_safe_redirect(
+			self::message_url( Oli_CJ_Cron_Manager::resume_hook( $hook ) ? 'hook_resumed' : 'hook_resume_failed', admin_url( 'tools.php?page=oli-cron-jobs' ) )
+		);
+		exit;
 	}
 
 	/**
@@ -845,8 +853,8 @@ class Oli_CJ_Admin {
 			'paused_hooks'     => Oli_CJ_Cron_Manager::get_paused_hooks(),
 		);
 
-		// Export custom/managed events only (URL and events created here). Never export PHP code.
-		$events = Oli_CJ_Cron_Manager::get_all_events();
+		// Export custom/managed events only (URL and events created here), paused ones included. Never export PHP code.
+		$events = Oli_CJ_Cron_Manager::get_listed_events();
 		foreach ( $events as $event ) {
 			if ( ! Oli_CJ_Cron_Manager::is_managed( $event['hook'] ) ) {
 				continue;
@@ -878,7 +886,7 @@ class Oli_CJ_Admin {
 	/**
 	 * Events shown in the list and CSV export.
 	 *
-	 * @param array $events Events from get_all_events().
+	 * @param array $events Events from get_listed_events().
 	 * @return array
 	 */
 	public static function visible_events( $events ) {
@@ -889,7 +897,7 @@ class Oli_CJ_Admin {
 	 * Export the current event list as CSV.
 	 */
 	private function handle_export_csv() {
-		$events   = self::visible_events( Oli_CJ_Cron_Manager::get_all_events() );
+		$events   = self::visible_events( Oli_CJ_Cron_Manager::get_listed_events() );
 		$rows     = Oli_CJ_Cron_Manager::get_csv_rows( $events );
 		$filename = 'oli-cron-jobs-events-' . gmdate( 'Y-m-d-H-i-s' ) . '.csv';
 
@@ -1022,15 +1030,14 @@ class Oli_CJ_Admin {
 			}
 		}
 
-		// Import paused hooks.
+		// Import paused hooks before events, so imported events of a paused hook are stored as paused.
 		if ( ! empty( $import_data['paused_hooks'] ) && is_array( $import_data['paused_hooks'] ) ) {
-			$paused_hooks = array_values(
-				array_filter(
-					array_map( 'sanitize_text_field', $import_data['paused_hooks'] )
-				)
-			);
-			Oli_CJ_Cron_Manager::update_plugin_option( 'oli_cj_paused_hooks', $paused_hooks );
-			Oli_CJ_Cron_Manager::register_paused_hook_guards();
+			foreach ( $import_data['paused_hooks'] as $paused_hook ) {
+				$paused_hook = is_string( $paused_hook ) ? sanitize_text_field( $paused_hook ) : '';
+				if ( '' !== $paused_hook ) {
+					Oli_CJ_Cron_Manager::pause_hook( $paused_hook );
+				}
+			}
 		}
 
 		// Import events.
@@ -1641,7 +1648,7 @@ class Oli_CJ_Admin {
 				</tr>
 				<tr>
 					<th scope="row"><?php echo esc_html__( 'Total Events', 'oli-cron-jobs' ); ?></th>
-					<td><?php echo esc_html( count( Oli_CJ_Cron_Manager::get_all_events() ) ); ?></td>
+					<td><?php echo esc_html( count( Oli_CJ_Cron_Manager::get_listed_events() ) ); ?></td>
 				</tr>
 				<tr>
 					<th scope="row"><?php echo esc_html__( 'Total Logs', 'oli-cron-jobs' ); ?></th>
@@ -1712,23 +1719,25 @@ class Oli_CJ_Admin {
 
 		$message  = sanitize_text_field( wp_unslash( $_GET['oli_cj_message'] ) );
 		$messages = array(
-			'event_added'       => __( 'Cron event added successfully.', 'oli-cron-jobs' ),
-			'event_deleted'     => __( 'Event deleted successfully.', 'oli-cron-jobs' ),
-			'event_updated'     => __( 'Event updated successfully.', 'oli-cron-jobs' ),
-			'event_ran'         => __( 'Event executed successfully.', 'oli-cron-jobs' ),
-			'event_failed'      => __( 'The event did not run successfully.', 'oli-cron-jobs' ),
-			'event_not_found'   => __( 'Event not found.', 'oli-cron-jobs' ),
-			'url_hook_required' => __( 'A hook name is required for URL cron events.', 'oli-cron-jobs' ),
-			'url_required'      => __( 'Enter a URL for this event.', 'oli-cron-jobs' ),
-			'hook_required'     => __( 'A hook name is required.', 'oli-cron-jobs' ),
-			'hook_paused'       => __( 'Hook paused successfully.', 'oli-cron-jobs' ),
-			'hook_resumed'      => __( 'Hook resumed successfully.', 'oli-cron-jobs' ),
-			'schedule_deleted'  => __( 'Schedule deleted successfully.', 'oli-cron-jobs' ),
-			'logs_cleared'      => __( 'Logs cleared successfully.', 'oli-cron-jobs' ),
-			'exported'          => __( 'Data exported successfully.', 'oli-cron-jobs' ),
-			'imported'          => __( 'Data imported successfully.', 'oli-cron-jobs' ),
-			'import_error'      => __( 'The import file could not be read.', 'oli-cron-jobs' ),
-			'spawn_tested'      => __( 'Cron spawn test finished. See the WP-Cron status panel for the result.', 'oli-cron-jobs' ),
+			'event_added'        => __( 'Cron event added successfully.', 'oli-cron-jobs' ),
+			'event_deleted'      => __( 'Event deleted successfully.', 'oli-cron-jobs' ),
+			'event_updated'      => __( 'Event updated successfully.', 'oli-cron-jobs' ),
+			'event_ran'          => __( 'Event executed successfully.', 'oli-cron-jobs' ),
+			'event_failed'       => __( 'The event did not run successfully.', 'oli-cron-jobs' ),
+			'event_not_found'    => __( 'Event not found.', 'oli-cron-jobs' ),
+			'url_hook_required'  => __( 'A hook name is required for URL cron events.', 'oli-cron-jobs' ),
+			'url_required'       => __( 'Enter a URL for this event.', 'oli-cron-jobs' ),
+			'hook_required'      => __( 'A hook name is required.', 'oli-cron-jobs' ),
+			'hook_paused'        => __( 'Hook paused successfully.', 'oli-cron-jobs' ),
+			'hook_resumed'       => __( 'Hook resumed successfully.', 'oli-cron-jobs' ),
+			'hook_pause_failed'  => __( 'The hook could not be paused. Some of its events are still scheduled.', 'oli-cron-jobs' ),
+			'hook_resume_failed' => __( 'The hook stays paused: some of its events could not be scheduled again. Check that their schedule still exists.', 'oli-cron-jobs' ),
+			'schedule_deleted'   => __( 'Schedule deleted successfully.', 'oli-cron-jobs' ),
+			'logs_cleared'       => __( 'Logs cleared successfully.', 'oli-cron-jobs' ),
+			'exported'           => __( 'Data exported successfully.', 'oli-cron-jobs' ),
+			'imported'           => __( 'Data imported successfully.', 'oli-cron-jobs' ),
+			'import_error'       => __( 'The import file could not be read.', 'oli-cron-jobs' ),
+			'spawn_tested'       => __( 'Cron spawn test finished. See the WP-Cron status panel for the result.', 'oli-cron-jobs' ),
 		);
 
 		if ( 'imported' === $message ) {
@@ -1749,6 +1758,8 @@ class Oli_CJ_Admin {
 				'url_hook_required',
 				'url_required',
 				'hook_required',
+				'hook_pause_failed',
+				'hook_resume_failed',
 				'import_error',
 			);
 			$notice_class     = in_array( $message, $warning_messages, true ) ? 'notice-warning' : 'notice-success';

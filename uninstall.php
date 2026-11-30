@@ -14,6 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once plugin_dir_path( __FILE__ ) . 'includes/oli-cj-ownership.php';
+require_once plugin_dir_path( __FILE__ ) . 'includes/oli-cj-paused-events.php';
 
 /**
  * Remove the PHP events capability from every role of the current site that has it.
@@ -37,6 +38,7 @@ function oli_cj_uninstall_site() {
 		'oli_cj_version',
 		'oli_cj_log_retention_days',
 		'oli_cj_paused_hooks',
+		'oli_cj_paused_events',
 		'oli_cj_managed_hooks',
 		'oli_cj_created_hooks',
 		'oli_cj_url_events',
@@ -53,6 +55,18 @@ function oli_cj_uninstall_site() {
 
 	foreach ( $hooks as $hook ) {
 		wp_clear_scheduled_hook( $hook );
+	}
+
+	// Paused events of hooks this plugin did not create go back to the cron array.
+	$paused_events = oli_cj_normalize_paused_events( get_option( 'oli_cj_paused_events', array() ) );
+	foreach ( $paused_events as $hook => $entries ) {
+		if ( in_array( $hook, $hooks, true ) ) {
+			continue;
+		}
+
+		foreach ( $entries as $entry ) {
+			oli_cj_reschedule_paused_entry( $hook, $entry );
+		}
 	}
 
 	foreach ( $options as $option ) {
