@@ -5,7 +5,7 @@ Tags: cron, scheduled-tasks, cron-manager, debugging, tasks
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.2.12
+Stable tag: 0.2.13
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -62,7 +62,7 @@ Yes, but deleting core events can affect scheduled posts, update checks, and sim
 
 = What happens if I pause a hook? =
 
-The event stays scheduled, but its callbacks do not run until you resume the hook.
+Its scheduled events are taken out of the WP-Cron queue and kept by the plugin, so they do not run. They stay listed on the Cron Events screen with the Paused status. Resuming puts them back in the queue with their original arguments and recurrence; a recurring event that came due while paused moves to its next slot. Pausing never removes or changes the callbacks attached to the hook, so code that fires the same action outside of cron is not affected. If the plugin is deactivated, paused events are put back in the queue.
 
 = What happens to leftover cron events after I uninstall? =
 
@@ -99,6 +99,13 @@ This feature is unused until a URL event is created.
 5. WP-Cron status and spawn test
 
 == Changelog ==
+
+= 0.2.13 =
+* Pausing a hook now takes its events out of the WP-Cron queue and stores them until the hook is resumed. The plugin no longer adds callbacks to paused hooks or removes their actions, so other uses of the same action are never affected.
+* New schedules of a paused hook (for example from code that re-adds its event on every request) are kept with the paused events instead of being queued.
+* Paused events are listed with the Paused status and can be resumed or deleted. Deactivating the plugin puts paused events back in the queue; activating it pauses them again.
+* Upgrade from 0.2.12 moves the events of already paused hooks out of the queue.
+* Callback source detection compares normalized paths (wp_normalize_path(), trailing slashes) and uses plugin_basename() for plugin files, so it works on Windows and with symlinked plugins.
 
 = 0.2.12 =
 * Removed the PHP cron events feature (eval()-based stored PHP, UI, import/export of PHP code, and related capability).
@@ -191,6 +198,9 @@ This feature is unused until a URL event is created.
 * Initial release
 
 == Upgrade Notice ==
+
+= 0.2.13 =
+Pausing now holds a hook's cron events until it is resumed instead of blocking the hook's callbacks. Already paused hooks are converted on upgrade.
 
 = 0.2.12 =
 Removes PHP cron events (eval). Existing PHP event hooks are unscheduled and stored PHP data is deleted on upgrade. Recommended for all users.

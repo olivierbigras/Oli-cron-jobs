@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.13] - 2026-11-30
+
+### Changed
+- Pausing a hook moves its scheduled events out of the cron array (`wp_unschedule_event()`) into the `oli_cj_paused_events` option; resuming schedules them again with their arguments and recurrence (`wp_schedule_event()` / `wp_schedule_single_event()`). An overdue recurring event resumes on its next slot. If an event cannot be scheduled again (its custom schedule was deleted), the hook stays paused and the event is kept.
+- Removed the `PHP_INT_MIN` guard callback on paused hooks and every `remove_all_actions()` call. Callbacks attached to a paused hook are never added, removed, or changed, so firing the action outside of cron still works.
+- A `pre_schedule_event` filter keeps new schedules of a paused hook in the paused store (de-duplicated, at most 100 per hook) instead of the cron array. `pre_clear_scheduled_hook` and `pre_unschedule_hook` are observed without changing their result, so a hook its owner clears is not brought back on resume.
+- Paused events are listed on the Cron Events screen, in the CSV/JSON exports, and in `wp oli-cron list` with the Paused status. Paused rows offer Resume and Delete; bulk delete works on them.
+- Deactivation puts paused events back in the cron array and keeps the paused-hook list; activation pauses them again. Uninstall puts back paused events of hooks the plugin did not create.
+- JSON import pauses the imported hooks in addition to the existing ones instead of replacing the list.
+- Callback source detection normalizes both sides with `wp_normalize_path()`, compares against trailing-slashed directories (so `wp-includes-foo` cannot match `wp-includes`), uses `plugin_basename()` for plugin files (symlink-aware), and checks every theme root of the active theme.
+- `uninstall.php` loads its helpers with `plugin_dir_path( __FILE__ )`.
+
+### Fixed
+- Upgrade from 0.2.12 moves the events of already paused hooks out of the cron array, without fatals on malformed stored data.
+
 ## [0.2.12] - 2026-11-24
 
 ### Removed

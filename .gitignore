@@ -17,6 +17,7 @@ Thumbs.db
 
 # Build artifacts
 *.zip
+!/dist-wporg/*.zip
 /build/
 /dist/
 
