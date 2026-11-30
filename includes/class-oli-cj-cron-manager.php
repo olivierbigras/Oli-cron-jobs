@@ -605,16 +605,40 @@ class Oli_CJ_Cron_Manager {
 	 * @return array
 	 */
 	private static function determine_file_source( $file ) {
-		if ( strpos( $file, ABSPATH . WPINC ) === 0 || strpos( $file, ABSPATH . 'wp-admin' ) === 0 ) {
+		$file = wp_normalize_path( $file );
+
+		$core_dirs = array(
+			trailingslashit( wp_normalize_path( ABSPATH . WPINC ) ),
+			trailingslashit( wp_normalize_path( ABSPATH . 'wp-admin' ) ),
+		);
+		foreach ( $core_dirs as $core_dir ) {
+			if ( self::path_is_inside( $file, $core_dir ) ) {
+				return array(
+					'type'  => 'core',
+					'label' => __( 'WordPress Core', 'oli-cron-jobs' ),
+				);
+			}
+		}
+
+		// plugin_basename() strips the mu-plugins directory too, so check it first.
+		$mu_plugin_dir = trailingslashit( wp_normalize_path( WPMU_PLUGIN_DIR ) );
+		if ( self::path_is_inside( $file, $mu_plugin_dir ) ) {
+			$mu_plugin_file = explode( '/', substr( $file, strlen( $mu_plugin_dir ) ) )[0];
 			return array(
-				'type'  => 'core',
-				'label' => __( 'WordPress Core', 'oli-cron-jobs' ),
+				'type'  => 'mu-plugin',
+				'label' => sprintf(
+					/* translators: %s: mu-plugin file name */
+					__( 'MU-Plugin: %s', 'oli-cron-jobs' ),
+					$mu_plugin_file
+				),
 			);
 		}
 
-		if ( strpos( $file, WP_PLUGIN_DIR ) === 0 ) {
-			$relative_path = str_replace( WP_PLUGIN_DIR . '/', '', $file );
-			$plugin_slug   = explode( '/', $relative_path )[0];
+		// plugin_basename() returns the path relative to the plugins directory
+		// (resolving symlinked plugins) and leaves other paths unchanged.
+		$relative_path = plugin_basename( $file );
+		if ( '' !== $relative_path && trim( $file, '/' ) !== $relative_path ) {
+			$plugin_slug = explode( '/', $relative_path )[0];
 
 			if ( ! function_exists( 'get_plugins' ) ) {
 				require_once ABSPATH . 'wp-admin/includes/plugin.php';
@@ -643,12 +667,21 @@ class Oli_CJ_Cron_Manager {
 			);
 		}
 
-		if ( strpos( $file, get_theme_root() ) === 0 ) {
-			$relative_path = str_replace( get_theme_root() . '/', '', $file );
-			$theme_slug    = explode( '/', $relative_path )[0];
+		$theme_roots = array(
+			get_theme_root( get_stylesheet() ),
+			get_theme_root( get_template() ),
+			get_theme_root(),
+		);
 
-			$theme = wp_get_theme( $theme_slug );
-			$label = $theme->exists() ? $theme->get( 'Name' ) : $theme_slug;
+		foreach ( array_unique( $theme_roots ) as $theme_root ) {
+			$theme_root = trailingslashit( wp_normalize_path( $theme_root ) );
+			if ( ! self::path_is_inside( $file, $theme_root ) ) {
+				continue;
+			}
+
+			$theme_slug = explode( '/', substr( $file, strlen( $theme_root ) ) )[0];
+			$theme      = wp_get_theme( $theme_slug );
+			$label      = $theme->exists() ? $theme->get( 'Name' ) : $theme_slug;
 
 			return array(
 				'type'  => 'theme',
@@ -660,23 +693,24 @@ class Oli_CJ_Cron_Manager {
 			);
 		}
 
-		if ( defined( 'WPMU_PLUGIN_DIR' ) && strpos( $file, WPMU_PLUGIN_DIR ) === 0 ) {
-			$relative_path  = str_replace( WPMU_PLUGIN_DIR . '/', '', $file );
-			$mu_plugin_file = explode( '/', $relative_path )[0];
-			return array(
-				'type'  => 'mu-plugin',
-				'label' => sprintf(
-					/* translators: %s: mu-plugin file name */
-					__( 'MU-Plugin: %s', 'oli-cron-jobs' ),
-					$mu_plugin_file
-				),
-			);
-		}
-
 		return array(
 			'type'  => 'unknown',
 			'label' => __( 'Unknown', 'oli-cron-jobs' ),
 		);
+	}
+
+	/**
+	 * Whether a normalized file path is inside a normalized directory.
+	 *
+	 * The directory must end with a slash so a sibling like `wp-includes-foo`
+	 * cannot match `wp-includes`.
+	 *
+	 * @param string $file Normalized file path.
+	 * @param string $dir  Normalized directory path with a trailing slash.
+	 * @return bool
+	 */
+	private static function path_is_inside( $file, $dir ) {
+		return '/' !== $dir && 0 === strpos( $file, $dir );
 	}
 
 	/**

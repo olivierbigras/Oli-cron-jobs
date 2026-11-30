@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-require_once __DIR__ . '/includes/oli-cj-ownership.php';
+require_once plugin_dir_path( __FILE__ ) . 'includes/oli-cj-ownership.php';
 
 /**
  * Remove the PHP events capability from every role of the current site that has it.
