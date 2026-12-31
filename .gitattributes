@@ -17,3 +17,7 @@
 /package-lock.json export-ignore
 /node_modules export-ignore
 /README.md export-ignore
+
+# Aucun fichier Markdown dans le paquet de distribution.
+*.md export-ignore
+*.markdown export-ignore
