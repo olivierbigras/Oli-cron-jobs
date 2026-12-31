@@ -36,3 +36,7 @@ README.md
 .DS_Store
 Thumbs.db
 *.log
+
+# Aucun fichier Markdown dans le paquet de distribution.
+*.md
+*.markdown
